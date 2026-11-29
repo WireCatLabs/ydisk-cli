@@ -88,7 +88,7 @@ chooses who reads it:
 | `read_scans` | Who reads the text | What it needs |
 | --- | --- | --- |
 | `local` (default) | The `tesseract` program on your computer, in Russian and English. Nothing leaves the computer and nothing is downloaded | `tesseract` installed, for example `sudo apt install tesseract-ocr tesseract-ocr-rus` on Debian or Ubuntu, `brew install tesseract tesseract-lang` on macOS |
-| `anthropic` or `openai` | The model chosen with `memo models ai set`, the one AI model all WireCat tools share, at that provider's own address. Each page is sent to the provider as a picture, and the provider charges for every page | `memo models ai set anthropic --allow-remote` (or `openai`), so pictures may go to that model |
+| `anthropic` or `openai` | The model chosen with `wcat models ai set`, the one AI model all WireCat tools share, at that provider's own address. Each page is sent to the provider as a picture, and the provider charges for every page | `wcat models ai set anthropic --allow-remote` (or `openai`), so pictures may go to that model |
 | `off` | No one | Scans and pictures are kept by name only |
 
 `ydisk personal config set read_scans '"anthropic"'` switches one profile. One file is read up to 20 pages, and one
