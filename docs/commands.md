@@ -847,7 +847,7 @@ ydisk memories search <document> <query>
 
 **Returns:** memory — ref, id, kind, text, subject, author, model, confidence, and 13 more; every field: ydisk commands info memories search
 
-**Example:** `ydisk personal memories search DOC_ID reviews scope:work`, `ydisk personal memories search DOC_ID "async reviews"`
+**Example:** `ydisk personal memories search DOC_ID reviews scope:work`, `ydisk personal memories search DOC_ID 'reviews OR retros -weekly'`
 
 ### `ydisk memories extract`
 
