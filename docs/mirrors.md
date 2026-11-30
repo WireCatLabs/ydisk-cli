@@ -234,7 +234,10 @@ what it replaced is kept on your computer.
 | The Disk | `.wirecat-trash/YYYY-MM-DD/` inside the local folder | Move it back; the next sync sends it |
 
 The Disk refuses the deletion when its copy changed after the sync listed it, so a file someone edited a moment ago
-is never deleted: it is reported as a conflict instead. The local trash folder is hidden, so it is never synced.
+is never deleted: it is reported as a conflict instead. The sync also checks the file's id (Yandex's `resource_id`)
+just before it deletes: a different file at that path, even one with the same content, is kept and reported as a
+conflict. So is a file this run did not list itself, as when it goes on with a Disk listing an earlier run started.
+The local trash folder is hidden, so it is never synced.
 
 ## Earlier versions of a file
 
