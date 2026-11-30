@@ -65,6 +65,14 @@ const changed = (path: string) =>
   new CliError("conflict", `the ${SERVICE} file ${path} is not the one the sync listed`, {
     reason: "mirror.remote-changed",
   })
+const notListed = (path: string, listed: string | undefined, now: string) =>
+  new CliError(
+    "conflict",
+    listed === undefined
+      ? `not deleted: the sync recorded no resource_id for ${path} in this run`
+      : `not deleted: ${path} has resource_id ${now}, the sync listed ${listed}`,
+    { reason: "mirror.remote-replaced" },
+  )
 const unproven = (path: string) =>
   new CliError("conflict", `${SERVICE} gives no hash for ${path}, so the sync cannot prove it is the file it listed`, {
     reason: "mirror.remote-changed",
@@ -86,6 +94,8 @@ export const diskTarget = (
   replaced?: (from: string, to: string) => Promise<void>,
 ): FileTarget => {
   const writes = diskWrites(api, links, signal)
+  // The resource_id each path had when this run listed it, so a delete never hits another file at that path.
+  const listedIds = new Map<string, string>()
   const read = async (path: string) => {
     try {
       return await api.send({ method: "GET", path: "disk/resources", query: { path, limit: 0 } }, Listing)
@@ -95,6 +105,7 @@ export const diskTarget = (
     }
   }
   const remoteFile = (resource: Resource, root: string): RemoteFile => {
+    listedIds.set(resource.path, resource.resource_id)
     const modified = resource.modified === undefined ? Number.NaN : Date.parse(resource.modified)
     return {
       path: resource.path.slice(root.length),
@@ -356,7 +367,10 @@ export const diskTarget = (
     },
 
     trash: async (path, expect) => {
-      const md5 = expect.md5 ?? (await check(path, expect)).md5
+      const now = await check(path, expect)
+      const listed = listedIds.get(now.path)
+      if (listed !== now.resource_id) throw notListed(path, listed, now.resource_id)
+      const md5 = expect.md5 ?? now.md5
       // Without an md5 the Disk would trash whatever is at the path now.
       if (md5 === undefined) throw unproven(path)
       try {

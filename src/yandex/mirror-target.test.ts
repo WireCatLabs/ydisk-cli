@@ -78,6 +78,7 @@ it("trashes a file with the expected md5, and finds the md5 itself when only the
   const { disk, target } = over()
   disk.put("disk:/a.txt", "a")
   disk.put("disk:/b.txt", "b")
+  await target.list("disk:/")
   const a = disk.nodes.get("disk:/a.txt")
   await expect(target.trash("disk:/a.txt", { sha256: "x", md5: "wrong" })).rejects.toMatchObject({ code: "conflict" })
   await target.trash("disk:/a.txt", { sha256: a?.sha256 as string, md5: a?.md5 as string })
@@ -85,6 +86,28 @@ it("trashes a file with the expected md5, and finds the md5 itself when only the
   await expect(target.trash("disk:/b.txt", { sha256: "other" })).rejects.toMatchObject({ code: "conflict" })
   await target.trash("disk:/b.txt", { sha256: disk.nodes.get("disk:/b.txt")?.sha256 as string })
   expect(disk.trash.has("disk:/b.txt")).toBe(true)
+})
+
+it("trashes a file only while it has the resource_id the listing recorded, and only into the trash", async () => {
+  const { disk, target } = over()
+  disk.put("disk:/m")
+  disk.put("disk:/m/a.txt", "same")
+  disk.put("disk:/m/b.txt", "same")
+  const unlisted = disk.nodes.get("disk:/m/a.txt")
+  const expectOf = (path: string) => ({ sha256: disk.nodes.get(path)?.sha256 as string })
+  const refused = { code: "conflict", details: { reason: "mirror.remote-replaced" } }
+  await expect(target.trash("disk:/m/a.txt", expectOf("disk:/m/a.txt"))).rejects.toMatchObject(refused)
+  await target.list("disk:/m")
+  const node = disk.nodes.get("disk:/m/b.txt")
+  disk.nodes.set("disk:/m/b.txt", { ...node, resource_id: "fake-other" } as NonNullable<typeof node>)
+  const replaced = target.trash("disk:/m/b.txt", expectOf("disk:/m/b.txt"))
+  await expect(replaced).rejects.toMatchObject(refused)
+  await expect(replaced).rejects.toThrow("has resource_id fake-other, the sync listed")
+  expect(disk.calls.filter((call) => call.method === "DELETE")).toEqual([])
+  expect(disk.nodes.get("disk:/m/b.txt")?.text).toBe("same")
+  await target.trash("disk:/m/a.txt", expectOf("disk:/m/a.txt"))
+  expect(disk.trash.get("disk:/m/a.txt")?.resource_id).toBe(unlisted?.resource_id)
+  expect(disk.calls.find((call) => call.method === "DELETE")?.url.searchParams.get("permanently")).toBe("false")
 })
 
 it("creates a folder with its missing parents, and accepts one that exists", async () => {
@@ -173,6 +196,7 @@ it("keeps a file the flat listing returns twice once, and a failed page leaves i
 it("refuses to replace or trash a file when no hash can show it is the one listed", async () => {
   const { disk, target, local } = over()
   disk.put("disk:/a.txt", "a")
+  await target.list("disk:/")
   const listed = { sha256: disk.nodes.get("disk:/a.txt")?.sha256 as string }
   const node = disk.nodes.get("disk:/a.txt")
   disk.nodes.set("disk:/a.txt", { ...node, sha256: undefined, md5: undefined } as NonNullable<typeof node>)
