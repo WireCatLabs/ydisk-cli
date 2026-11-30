@@ -1649,6 +1649,24 @@ ydisk store info
 
 **Example:** `ydisk personal store info --json`
 
+### `ydisk store migrate`
+
+bring the store up to this build's schema, then normalize, index and stem the messages and notes stored before it
+
+**Changes something on this computer only.**
+
+```sh
+ydisk store migrate [options]
+```
+
+| Option | What it does |
+|---|---|
+| `--no-backup` | migrate even when no rollback copy can be written; older tools then cannot open the store again. |
+
+**Returns:** store migration — path, exists, from, to, normalized, indexed, terms, stemmed, and 2 more; every field: ydisk commands info store migrate
+
+**Example:** `ydisk personal store migrate`
+
 ## `ydisk api`
 
 the raw Yandex Disk API, one command per operation of its OpenAPI document

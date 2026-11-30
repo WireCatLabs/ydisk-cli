@@ -11,6 +11,7 @@
   "files publish": "write",
   "files unpublish": "write",
   "store info": "read",
+  "store migrate": "write",
   "api disk-get": "read",
   "api resources-list": "read",
   "api resources-create": "write",

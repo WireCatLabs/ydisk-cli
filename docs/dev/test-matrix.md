@@ -7,7 +7,7 @@ ran it · ⛔ not tested offline, with the reason and where it is checked instea
 Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 [TESTING.md](TESTING.md) for how, and for the states and failures that cut across commands.
 
-**204 ✅ · 168 ⛔ · 0 ❌** — 133 commands, 239 options.
+**204 ✅ · 170 ⛔ · 0 ❌** — 134 commands, 240 options.
 
 | Command | Option | | Note |
 |---|---|---|---|
@@ -182,6 +182,8 @@ Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 | `mirrors conflicts resolve` | `--keep` | ✅ |  |
 | `mirrors conflicts resolve` | `--file` | ✅ |  |
 | `store info` |  | ✅ |  |
+| `store migrate` |  | ⛔ | cli-core's createProgram mounts it on every CLI (cli-core #3525); its program, store-migrate and store tests drive it |
+| `store migrate` | `--no-backup` | ⛔ | cli-core's createProgram mounts it on every CLI (cli-core #3525); its program, store-migrate and store tests drive it |
 | `api list` |  | ✅ |  |
 | `api show` |  | ⛔ | generated from Yandex Disk's Swagger 1.2; src/api.test.ts sends every operation through cli-base's strict fake, and pnpm generate:check checks the generation |
 | `api disk-get` |  | ✅ |  |
