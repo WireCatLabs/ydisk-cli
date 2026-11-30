@@ -36,7 +36,82 @@ mkdir -p "$HOME"
   if (answer.wcat_describe !== 2 || !/^[0-9a-f]{64}$/.test(answer.manifest_sha256)) throw new Error("not format 2")'
 
 "${cli[@]}" live session start --credential-storage file --json >/dev/null
-trap '"${cli[@]}" live session end --json >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+
+# A delete on the Disk names a path, and a wrong path would trash something this run never made. So right after each
+# upload or folder create the run reads that resource's resource_id (Yandex's schema for GET /v1/disk/resources,
+# https://cloud-api.yandex.net/v1/schema/resources/v1/disk/resources). A delete first reads the resource_id at the path
+# again and goes ahead only when it is exactly the one recorded; otherwise it deletes nothing and says why. Every delete
+# sends permanently=false, so the resource goes to the trash. /ydisk-live and live-check.txt are never deleted.
+declare -A recorded=()
+pending=()
+shared=""
+resource_id() {
+  "${cli[@]}" live api resources-list --path "disk:$1" --fields resource_id --json 2>/dev/null |
+    node -e 'try { console.log(JSON.parse(require("fs").readFileSync(0, "utf8")).item?.resource_id ?? "") } catch {}' ||
+    true
+}
+# The Disk can answer an upload before it lists the file, so the id is read until it shows, for up to 30 s.
+record() {
+  local id=""
+  for _ in $(seq 30); do
+    id=$(resource_id "$1")
+    [ -n "$id" ] && break
+    sleep 1
+  done
+  [ -n "$id" ] || { echo "live: $1 shows no resource_id after it was made" >&2; exit 1; }
+  recorded[$1]=$id
+}
+# Deleted at the end of a failed run, newest first.
+track() { pending+=("$1"); }
+untrack() {
+  local kept=() one
+  for one in "${pending[@]}"; do [ "$one" = "$1" ] || kept+=("$one"); done
+  pending=("${kept[@]}")
+}
+same_resource() {
+  local want=${recorded[$1]:-} now
+  if [ -z "$want" ]; then
+    echo "not deleted: $1: this run recorded no resource_id for it" >&2
+    return 1
+  fi
+  now=$(resource_id "$1")
+  if [ "$now" != "$want" ]; then
+    echo "not deleted: $1: its resource_id is ${now:-missing}, this run recorded $want" >&2
+    return 1
+  fi
+}
+# A folder may go to the trash asynchronously: a 202 names the operation, which is followed until it ends.
+trash() {
+  same_resource "$1" || return 1
+  "${cli[@]}" live api resources-delete --path "disk:$1" --permanently false --yes --json >"$work/trash.json" ||
+    { echo "live: the delete of $1 failed: $(head -c 300 "$work/trash.json")" >&2; return 1; }
+  local operation
+  operation=$(node -e '
+    const href = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).item?.href ?? ""
+    console.log(href.match(/\/operations\/([^/?]+)/)?.[1] ?? "")' "$work/trash.json")
+  if [ -n "$operation" ]; then
+    local state=""
+    for _ in $(seq 60); do
+      state=$("${cli[@]}" live api operations-get --operation-id "$operation" --json 2>/dev/null |
+        node -e 'try { console.log(JSON.parse(require("fs").readFileSync(0, "utf8")).item?.status ?? "") } catch {}' ||
+        true)
+      [ "$state" = in-progress ] || [ -z "$state" ] || break
+      sleep 1
+    done
+    [ "$state" = success ] || { echo "live: the delete of $1 ended as ${state:-unknown}" >&2; return 1; }
+  fi
+  untrack "$1"
+}
+cleanup() {
+  [ -z "$shared" ] || "${cli[@]}" live files unpublish "$shared" --yes --json >/dev/null 2>&1 || true
+  local i
+  for ((i = ${#pending[@]} - 1; i >= 0; i--)); do
+    trash "${pending[$i]}" || echo "live: left ${pending[$i]} (resource_id ${recorded[${pending[$i]}]:-none})" >&2
+  done
+  "${cli[@]}" live session end --json >/dev/null 2>&1 || true
+  rm -rf "$work"
+}
+trap cleanup EXIT
 
 "${cli[@]}" live session status --check --json >/dev/null
 has_fixture() {
@@ -51,6 +126,7 @@ if [ "$status" -ne 0 ]; then
   [ "$status" -eq 2 ] && "${cli[@]}" live files create /ydisk-live --json >/dev/null
   echo "wirecatlive: the ydisk live check reads this file" >"$work/fixture.txt"
   "${cli[@]}" live files upload "$work/fixture.txt" --folder /ydisk-live --name live-check.txt --json >/dev/null
+  record /ydisk-live/live-check.txt
   has_fixture
 fi
 "${cli[@]}" live files download /ydisk-live/live-check.txt --output "$work/live-check.txt" --json >/dev/null
@@ -70,26 +146,27 @@ node -e '
 stamp=$(date +%s)
 echo "ydisk live check $stamp" >"$work/upload.txt"
 "${cli[@]}" live files upload "$work/upload.txt" --folder /ydisk-live --name "upload-$stamp.txt" --json >/dev/null
-trap '"${cli[@]}" live files delete "/ydisk-live/upload-$stamp.txt" --yes --json >/dev/null 2>&1 || true
-  "${cli[@]}" live session end --json >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+record "/ydisk-live/upload-$stamp.txt"
+track "/ydisk-live/upload-$stamp.txt"
 "${cli[@]}" live files show "/ydisk-live/upload-$stamp.txt" --json >"$work/before.json"
 "${cli[@]}" live files move "/ydisk-live/upload-$stamp.txt" --folder /ydisk-live --name "moved-$stamp.txt" --json >/dev/null
-trap '"${cli[@]}" live files delete "/ydisk-live/moved-$stamp.txt" --yes --json >/dev/null 2>&1 || true
-  "${cli[@]}" live session end --json >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+# The moved file is deleted only if it still has the resource_id read right after its upload.
+recorded["/ydisk-live/moved-$stamp.txt"]=${recorded["/ydisk-live/upload-$stamp.txt"]}
+untrack "/ydisk-live/upload-$stamp.txt"
+track "/ydisk-live/moved-$stamp.txt"
 "${cli[@]}" live files show "/ydisk-live/moved-$stamp.txt" --json >"$work/after.json"
 node -e '
   const read = (file) => JSON.parse(require("fs").readFileSync(file, "utf8")).item.id
   if (read(process.argv[1]) !== read(process.argv[2])) throw new Error("a moved file got a new resource_id")' \
   "$work/before.json" "$work/after.json"
-"${cli[@]}" live files delete "/ydisk-live/moved-$stamp.txt" --yes --json >/dev/null
-trap '"${cli[@]}" live session end --json >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+trash "/ydisk-live/moved-$stamp.txt"
 # Facts a two-way sync builds on that Yandex's docs leave open (seen on 2026-11-18): the Disk's sha256 is the content's,
 # a replacing upload keeps the resource_id, the Disk revision moves with a write, a delete with a wrong md5 gets 409.
 raw() { "${cli[@]}" live api "$@" 2>&1 || true; }
 echo "probe one $stamp" >"$work/probe.txt"
 "${cli[@]}" live files upload "$work/probe.txt" --folder /ydisk-live --name "probe-$stamp.txt" --json >/dev/null
-trap '"${cli[@]}" live files delete "/ydisk-live/probe-$stamp.txt" --yes --json >/dev/null 2>&1 || true
-  "${cli[@]}" live session end --json >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+record "/ydisk-live/probe-$stamp.txt"
+track "/ydisk-live/probe-$stamp.txt"
 raw resources-list --path "disk:/ydisk-live/probe-$stamp.txt" >"$work/probe-1.json"
 raw disk-get --fields revision >"$work/rev-1.json"
 echo "probe two, longer $stamp" >"$work/probe.txt"
@@ -102,7 +179,10 @@ for _ in $(seq 20); do
   sleep 1
 done
 raw disk-get --fields revision >"$work/rev-2.json"
-raw resources-delete --path "disk:/ydisk-live/probe-$stamp.txt" --md5 00000000000000000000000000000000 --yes >"$work/del-wrong.json"
+# The replacing upload is checked below to keep the resource_id, so the guard still holds the one first read.
+same_resource "/ydisk-live/probe-$stamp.txt"
+raw resources-delete --path "disk:/ydisk-live/probe-$stamp.txt" --md5 00000000000000000000000000000000 \
+  --permanently false --yes >"$work/del-wrong.json"
 raw resources-list --path "disk:/ydisk-live/probe-$stamp.txt" --fields path >"$work/after-wrong.json"
 node -e '
   const fs = require("fs")
@@ -135,8 +215,7 @@ node -e '
   if (one.items?.length !== 1 || one.items[0].path !== all.items[1].path)
     fail("the flat listing does not honour limit and offset")' \
   "$work/flat-all.json" "$work/flat-one.json"
-"${cli[@]}" live files delete "/ydisk-live/probe-$stamp.txt" --yes --json >/dev/null
-trap '"${cli[@]}" live session end --json >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+trash "/ydisk-live/probe-$stamp.txt"
 # A two-way mirror of a fresh folder under /ydisk-live: sync up, edit on the Disk, sync down, delete on each side, and
 # find each deletion in the other side's trash. Its folder skip/ is excluded: the exact lists below show that nothing in
 # it is sent, brought down or trashed on either side.
@@ -147,23 +226,24 @@ echo "mirror b $stamp" >"$work/mirror/b.txt"
 mkdir -p "$work/mirror/skip"
 echo "excluded here $stamp" >"$work/mirror/skip/c.txt"
 "${cli[@]}" live files create "$mirror" --json >/dev/null
-# A failed run leaves no mirror folder behind: it goes to the trash like the rest.
-trap '"${cli[@]}" live files delete "$mirror" --yes --json >/dev/null 2>&1 || true
-  "${cli[@]}" live session end --json >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+record "$mirror"
+track "$mirror"
 "${cli[@]}" live files create "$mirror/skip" --json >/dev/null
 echo "excluded there $stamp" >"$work/d.txt"
 "${cli[@]}" live files upload "$work/d.txt" --folder "$mirror/skip" --name d.txt --json >/dev/null
+record "$mirror/skip/d.txt"
 "${cli[@]}" live mirrors add "$mirror" "$work/mirror" --ignore skip --json >"$work/m-add.json"
 id=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).item.id)' "$work/m-add.json")
 "${cli[@]}" live mirrors sync "$id" --json >"$work/m-up.json"
 echo "edited on the disk $stamp" >"$work/edit.txt"
 "${cli[@]}" live files upload "$work/edit.txt" --folder "$mirror" --name a.txt --replace --yes --json >/dev/null
+record "$mirror/a.txt"
 "${cli[@]}" live mirrors sync "$id" --yes --json >"$work/m-down.json"
 grep -q "edited on the disk $stamp" "$work/mirror/a.txt"
 test ! -e "$work/mirror/skip/d.txt"
 "${cli[@]}" live mirrors versions list "$id" a.txt --json >"$work/m-versions.json"
 rm "$work/mirror/b.txt"
-"${cli[@]}" live files delete "$mirror/a.txt" --yes --json >/dev/null
+trash "$mirror/a.txt"
 "${cli[@]}" live mirrors sync "$id" --yes --json >"$work/m-delete.json"
 # Every page of the trash: the docs name no sort by deletion time, so a first page alone misses b.txt in a full trash.
 raw trash-resources-list --path "trash:/" --limit 1000 --all >"$work/m-trash.json"
@@ -186,15 +266,14 @@ node -e '
   "$work/m-up.json" "$work/m-down.json" "$work/m-versions.json" "$work/m-delete.json" "$work/m-trash.json" \
   "$mirror" "$work/mirror"
 "${cli[@]}" live mirrors remove "$id" --json >/dev/null
-"${cli[@]}" live files delete "$mirror" --yes --json >/dev/null
-trap '"${cli[@]}" live session end --json >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+trash "$mirror"
 
 # Edits in place, each at the sha256 it was read at. The Disk can answer an upload before it lists the new sha256, so
 # each read waits for the hash of the content just sent.
 edit="/ydisk-live/edit-$stamp"
 "${cli[@]}" live files create "$edit" --json >/dev/null
-trap '"${cli[@]}" live files delete "$edit" --yes --json >/dev/null 2>&1 || true
-  "${cli[@]}" live session end --json >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+record "$edit"
+track "$edit"
 sha_of() {
   "${cli[@]}" live files show "$1" --json 2>/dev/null |
     node -e 'console.log(JSON.parse(require("fs").readFileSync(0, "utf8")).item?.sha256 ?? "")' || true
@@ -223,6 +302,7 @@ printf '# Notes %s\n\nthe second draft\n' "$stamp" >"$work/notes-2.md"
 old=$(hash_of "$work/notes.md")
 new=$(hash_of "$work/notes-2.md")
 "${cli[@]}" live files upload "$work/notes.md" --folder "$edit" --json >/dev/null
+record "$edit/notes.md"
 wait_sha "$edit/notes.md" "$old"
 "${cli[@]}" live files update "$edit/notes.md" --expected-fingerprint "$(printf '0%.0s' $(seq 64))" --yes --json \
   <"$work/notes-2.md" >"$work/e-wrong.json" 2>&1 || true
@@ -264,16 +344,13 @@ done
 "${cli[@]}" live files show "$edit/notes.md" --json >"$work/u-after.json"
 "${cli[@]}" live files list --folder "$edit" --json >"$work/u-list.json"
 "${cli[@]}" live files publish "$edit/notes.md" --yes --json >/dev/null
-trap '"${cli[@]}" live files unpublish "$edit/notes.md" --yes --json >/dev/null 2>&1 || true
-  "${cli[@]}" live files delete "$edit" --yes --json >/dev/null 2>&1 || true
-  "${cli[@]}" live session end --json >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+shared="$edit/notes.md"
 raw resources-list --path "disk:$edit/notes.md" >"$work/p-before.json"
 "${cli[@]}" live files update "$edit/notes.md" --expected-fingerprint "$new" --yes --json <"$work/notes.md" >/dev/null
 wait_sha "$edit/notes.md" "$old"
 raw resources-list --path "disk:$edit/notes.md" >"$work/p-after.json"
 "${cli[@]}" live files unpublish "$edit/notes.md" --yes --json >/dev/null
-trap '"${cli[@]}" live files delete "$edit" --yes --json >/dev/null 2>&1 || true
-  "${cli[@]}" live session end --json >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+shared=""
 node -e '
   const fs = require("fs")
   const read = (f) => JSON.parse(fs.readFileSync(f, "utf8")).item
@@ -289,6 +366,7 @@ node -e '
 
 fixtures="$root/src/testing/fixtures"
 "${cli[@]}" live files upload "$fixtures/budget.xlsx" --folder "$edit" --json >/dev/null
+record "$edit/budget.xlsx"
 wait_sha "$edit/budget.xlsx" "$(hash_of "$fixtures/budget.xlsx")"
 "${cli[@]}" live files sheets show "$edit/budget.xlsx" "Synthetic Budget!A1:C4" --json >"$work/s-show.json"
 fingerprint=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).item.sha256)' "$work/s-show.json")
@@ -303,6 +381,7 @@ node -e '
   "$work/s-after.json"
 
 "${cli[@]}" live files upload "$fixtures/letter.docx" --folder "$edit" --json >/dev/null
+record "$edit/letter.docx"
 wait_sha "$edit/letter.docx" "$(hash_of "$fixtures/letter.docx")"
 "${cli[@]}" live files documents show "$edit/letter.docx" --json >"$work/d-show.json"
 fingerprint=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).item.sha256)' "$work/d-show.json")
@@ -327,6 +406,7 @@ merge_id=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.ar
 wait_sha "$edit/merge/plan.md" "$(hash_of "$work/merge/plan.md")"
 sed 's/send the report/send the report to Anna/' "$work/merge/plan.md" >"$work/plan-disk.md"
 "${cli[@]}" live files upload "$work/plan-disk.md" --folder "$edit/merge" --name plan.md --replace --yes --json >/dev/null
+record "$edit/merge/plan.md"
 wait_sha "$edit/merge/plan.md" "$(hash_of "$work/plan-disk.md")"
 sed -i 's/write the brief/write the brief and the budget/' "$work/merge/plan.md"
 "${cli[@]}" live mirrors sync "$merge_id" --yes --json >"$work/g-sync.json"
@@ -343,8 +423,7 @@ node -e '
       fail(`${file} lacks one of the two edits`)
   }' "$work/g-sync.json" "$work/merge/plan.md" "$work/plan-merged.md"
 "${cli[@]}" live mirrors remove "$merge_id" --json >/dev/null
-"${cli[@]}" live files delete "$edit" --yes --json >/dev/null
-trap '"${cli[@]}" live session end --json >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+trash "$edit"
 "${cli[@]}" live doctor --json >/dev/null
 
 "${cli[@]}" live session end --json >/dev/null
