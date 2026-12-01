@@ -102,12 +102,33 @@ it("trashes a file only while it has the resource_id the listing recorded, and o
   disk.nodes.set("disk:/m/b.txt", { ...node, resource_id: "fake-other" } as NonNullable<typeof node>)
   const replaced = target.trash("disk:/m/b.txt", expectOf("disk:/m/b.txt"))
   await expect(replaced).rejects.toMatchObject(refused)
-  await expect(replaced).rejects.toThrow("has resource_id fake-other, the sync listed")
+  await expect(replaced).rejects.toThrow("has resource_id fake-other, the sync expected")
   expect(disk.calls.filter((call) => call.method === "DELETE")).toEqual([])
   expect(disk.nodes.get("disk:/m/b.txt")?.text).toBe("same")
   await target.trash("disk:/m/a.txt", expectOf("disk:/m/a.txt"))
   expect(disk.trash.get("disk:/m/a.txt")?.resource_id).toBe(unlisted?.resource_id)
   expect(disk.calls.find((call) => call.method === "DELETE")?.url.searchParams.get("permanently")).toBe("false")
+})
+
+it("trashes or replaces a file it did not list only while it has the resource_id the mirror saved", async () => {
+  const { disk, target, local } = over()
+  const id = disk.put("disk:/a.txt", "a")
+  const shared = disk.put("disk:/shared.txt", "s")
+  disk.publish("disk:/shared.txt")
+  const saved = (path: string, as: string) => ({ sha256: disk.nodes.get(path)?.sha256 as string, id: as })
+  const refused = { code: "conflict", details: { reason: "mirror.remote-replaced" } }
+  await expect(target.trash("disk:/a.txt", saved("disk:/a.txt", "fake-other"))).rejects.toMatchObject(refused)
+  await expect(target.upload("disk:/a.txt", local("b"), saved("disk:/a.txt", "fake-other"))).rejects.toMatchObject(
+    refused,
+  )
+  await expect(
+    target.upload("disk:/shared.txt", local("t"), saved("disk:/shared.txt", "fake-other")),
+  ).rejects.toMatchObject(refused)
+  expect(disk.calls.filter((call) => call.method !== "GET")).toEqual([])
+  await target.upload("disk:/shared.txt", local("t"), saved("disk:/shared.txt", shared))
+  expect(disk.nodes.get("disk:/shared.txt")?.text).toBe("t")
+  await target.trash("disk:/a.txt", saved("disk:/a.txt", id))
+  expect(disk.trash.get("disk:/a.txt")?.resource_id).toBe(id)
 })
 
 it("creates a folder with its missing parents, and accepts one that exists", async () => {
@@ -275,4 +296,21 @@ it("a file with a public link is overwritten in place, so it keeps its resource_
   expect(replaced.id).toBe(id)
   expect(disk.nodes.get("disk:/shared.txt")).toMatchObject({ text: "two", public_key: `fakepublic${id}` })
   expect(disk.calls.filter((call) => call.method === "DELETE" || call.method === "POST")).toEqual([])
+})
+
+it("a file put back at the path while the new content uploads is kept, and the temporary file goes", async () => {
+  const { disk, target, local } = over()
+  const id = disk.put("disk:/a.txt", "one")
+  const listed = { sha256: disk.nodes.get("disk:/a.txt")?.sha256 as string, id }
+  disk.beforeWrite = (method, path) => {
+    if (method !== "PUT" || !path.includes("/.a.txt.ydisk-")) return
+    const node = disk.nodes.get("disk:/a.txt")
+    disk.nodes.set("disk:/a.txt", { ...node, resource_id: "fake-other" } as NonNullable<typeof node>)
+  }
+  const refused = target.upload("disk:/a.txt", local("two"), listed)
+  await expect(refused).rejects.toMatchObject({ code: "conflict", details: { reason: "mirror.remote-replaced" } })
+  await expect(refused).rejects.toThrow("not replaced: disk:/a.txt has resource_id fake-other")
+  expect(disk.nodes.get("disk:/a.txt")).toMatchObject({ text: "one", resource_id: "fake-other" })
+  expect(hidden(disk)).toEqual([])
+  expect(disk.trash.has("disk:/a.txt")).toBe(false)
 })

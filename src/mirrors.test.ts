@@ -897,3 +897,39 @@ it("conflicts resolve --keep disk takes the Disk's version, and refuses when a s
     error: { code: "validation_error" },
   })
 })
+
+it("conflicts resolve trashes or replaces the Disk file only while it has the resource_id the conflict recorded", async () => {
+  const { cli, root, disk } = setup({ "gone.md": PLAN, "both.md": PLAN }, { "gone.md": PLAN, "both.md": PLAN })
+  const id = await added(cli, root)
+  await synced(cli, id)
+  rmSync(join(root, "gone.md"))
+  disk.put("disk:/Notes/gone.md", PLAN.replace("brief", "disk brief"))
+  write(root, "both.md", PLAN.replace("brief", "local brief"))
+  disk.put("disk:/Notes/both.md", PLAN.replace("brief", "disk brief"))
+  expect((await synced(cli, id)).result.conflicts.map((one) => one.path).sort()).toEqual(["both.md", "gone.md"])
+  const swapId = (path: string) => {
+    const node = disk.nodes.get(path)
+    disk.nodes.set(path, { ...node, resource_id: `${node?.resource_id}-other` } as NonNullable<typeof node>)
+    return node?.resource_id as string
+  }
+  const refused = { error: { code: "conflict", message: expect.stringMatching(/has resource_id .*-other/u) } }
+
+  const listed = swapId("disk:/Notes/gone.md")
+  const kept = await cli(["conflicts", "resolve", id, "gone.md", "--keep", "local", "--yes"])
+  expect(kept.json()).toMatchObject(refused)
+  expect(disk.trash.size).toBe(0)
+  disk.nodes.set("disk:/Notes/gone.md", { ...disk.nodes.get("disk:/Notes/gone.md"), resource_id: listed } as never)
+  const trashed = await cli(["conflicts", "resolve", id, "gone.md", "--keep", "local", "--yes"])
+  expect(trashed.code, trashed.err).toBe(0)
+  expect(disk.trash.get("disk:/Notes/gone.md")?.resource_id).toBe(listed)
+
+  const before = swapId("disk:/Notes/both.md")
+  expect((await cli(["conflicts", "resolve", id, "both.md", "--keep", "local", "--yes"])).json()).toMatchObject(refused)
+  expect(text(disk, "both.md")).toContain("disk brief")
+  disk.nodes.set("disk:/Notes/both.md", { ...disk.nodes.get("disk:/Notes/both.md"), resource_id: before } as never)
+  const replaced = await cli(["conflicts", "resolve", id, "both.md", "--keep", "local", "--yes"])
+  expect(replaced.code, replaced.err).toBe(0)
+  expect(text(disk, "both.md")).toContain("local brief")
+  expect(disk.trash.get("disk:/Notes/both.md")?.resource_id).toBe(before)
+  expect([...disk.nodes.keys()].filter((path) => path.includes("/."))).toEqual([])
+})
