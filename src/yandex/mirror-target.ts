@@ -65,12 +65,12 @@ const changed = (path: string) =>
   new CliError("conflict", `the ${SERVICE} file ${path} is not the one the sync listed`, {
     reason: "mirror.remote-changed",
   })
-const notListed = (path: string, listed: string | undefined, now: string) =>
+const notListed = (path: string, expected: string | undefined, now: string, done = "deleted") =>
   new CliError(
     "conflict",
-    listed === undefined
-      ? `not deleted: the sync recorded no resource_id for ${path} in this run`
-      : `not deleted: ${path} has resource_id ${now}, the sync listed ${listed}`,
+    expected === undefined
+      ? `not ${done}: the sync recorded no resource_id for ${path}`
+      : `not ${done}: ${path} has resource_id ${now}, the sync expected ${expected}`,
     { reason: "mirror.remote-replaced" },
   )
 const unproven = (path: string) =>
@@ -94,7 +94,7 @@ export const diskTarget = (
   replaced?: (from: string, to: string) => Promise<void>,
 ): FileTarget => {
   const writes = diskWrites(api, links, signal)
-  // The resource_id each path had when this run listed it, so a delete never hits another file at that path.
+  // The resource_id each path had when this run listed it: a trash the mirror passes no saved id for checks this one.
   const listedIds = new Map<string, string>()
   const read = async (path: string) => {
     try {
@@ -272,18 +272,25 @@ export const diskTarget = (
     return readBack(path)
   }
 
-  /** Replaces the file at `path` only while it has `md5`, which the Disk checks at the moment of the delete. */
-  const swap = async (path: string, from: string, md5: string) => {
+  /**
+   * Replaces the file at `path` only while it has `md5`, which the Disk checks at the moment of the delete, and `id`,
+   * read again after the upload, which can take long.
+   */
+  const swap = async (path: string, from: string, md5: string, id: string) => {
     // Hidden, so a mirror never syncs one a failed swap leaves; random, so it is no file of the owner's.
     const temporary = `${posix.dirname(path)}/.${posix.basename(path)}.ydisk-${randomBytes(4).toString("hex")}`
     const sent = await put(temporary, from, false)
     // One that cannot be removed stays hidden next to the file; the answer is the conflict either way.
-    const dropTemporary = () =>
-      writes
-        .trash(temporary, sent.md5)
-        .then((outcome) => settled(temporary, outcome))
-        .catch(() => undefined)
+    const dropTemporary = async () => {
+      try {
+        if ((await read(temporary))?.resource_id === sent.id)
+          await settled(temporary, await writes.trash(temporary, sent.md5))
+      } catch {}
+    }
     try {
+      const before = await read(path)
+      if (!before) throw changed(path)
+      if (before.resource_id !== id) throw notListed(path, id, before.resource_id, "replaced")
       await settled(path, await writes.trash(path, md5))
     } catch (error) {
       const status = statusOf(error)
@@ -360,16 +367,18 @@ export const diskTarget = (
     upload: async (path, from, expect) => {
       if ("absent" in expect) return put(path, from, false)
       const now = await check(path, expect)
+      if (expect.id !== undefined && expect.id !== now.resource_id)
+        throw notListed(path, expect.id, now.resource_id, "replaced")
       if (now.public_key !== undefined || now.md5 === undefined) return put(path, from, true)
-      const done = await swap(path, from, now.md5)
+      const done = await swap(path, from, now.md5, now.resource_id)
       await replaced?.(now.resource_id, done.id)
       return done
     },
 
     trash: async (path, expect) => {
       const now = await check(path, expect)
-      const listed = listedIds.get(now.path)
-      if (listed !== now.resource_id) throw notListed(path, listed, now.resource_id)
+      const expected = expect.id ?? listedIds.get(now.path)
+      if (expected !== now.resource_id) throw notListed(path, expected, now.resource_id)
       const md5 = expect.md5 ?? now.md5
       // Without an md5 the Disk would trash whatever is at the path now.
       if (md5 === undefined) throw unproven(path)

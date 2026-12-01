@@ -214,9 +214,10 @@ A file without a public link is checked by the Disk itself at the moment of the 
 to a hidden file next to it, moves the old file to the Disk's trash at the content it listed (the Disk refuses when the
 file changed since), and gives the hidden file its name. The file gets a new id (Yandex's `resource_id`), and the
 Disk's own version history of it starts over; its old content is in the Disk's trash and in the mirror's versions. A
-file changed on the Disk meanwhile is a conflict, and nothing is replaced. A new file put at the path in the moment
-between the two steps is a conflict too: the hidden file next to it (`.name.ext.ydisk-…`) keeps your content, and the
-conflict names it.
+file changed on the Disk meanwhile is a conflict, and nothing is replaced. So is another file at the path, even with
+the same content: its id is checked before the upload and again just before the old file goes to the trash. A new
+file put at the path in the moment between the two steps is a conflict too: the hidden file next to it
+(`.name.ext.ydisk-…`) keeps your content, and the conflict names it.
 
 The old file stays in the Disk's trash: [Yandex's
 help](https://yandex.ru/support/yandex-360/customers/disk/web/ru/actions-files/spec-folders/trash) says files there
@@ -235,8 +236,9 @@ what it replaced is kept on your computer.
 
 The Disk refuses the deletion when its copy changed after the sync listed it, so a file someone edited a moment ago
 is never deleted: it is reported as a conflict instead. The sync also checks the file's id (Yandex's `resource_id`)
-just before it deletes: a different file at that path, even one with the same content, is kept and reported as a
-conflict. So is a file this run did not list itself, as when it goes on with a Disk listing an earlier run started.
+just before it deletes: it must be the id the mirror saved at the last sync, or the one this run listed. A different
+file at that path, even one with the same content, is kept and reported as a conflict. `mirrors conflicts resolve`
+checks the id the same way.
 The local trash folder is hidden, so it is never synced.
 
 ## Earlier versions of a file
