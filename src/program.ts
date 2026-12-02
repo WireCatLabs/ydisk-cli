@@ -72,6 +72,18 @@ const doctorCommand = () => {
 
 export const definition = (): ProgramDefinition => ({
   app: IDENTITY,
+  firstScreen: {
+    can: [
+      { command: "folders browse", does: "the Disk's folders, live, to choose one for folders add" },
+      { command: "sync", does: "copy what changed in the chosen folders as text" },
+      { command: 'search "quarterly budget"', does: "every copied file, by words and meaning" },
+      { command: "documents show <id>", does: "one copied file's whole text" },
+      { command: "files download <path>", does: "any Disk file's text, live" },
+      { command: "files update <path>", does: "change a text file at the sha256 you read (--expected-fingerprint)" },
+      { command: "files upload <file> --dry-run", does: "upload, move, delete to the trash or share a file" },
+    ],
+    start: `${IDENTITY.command} personal session start`,
+  },
   // The whole object: cli-core refuses a command by its key only when it gets the permission table too.
   configuration,
   commands: () => [

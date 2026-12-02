@@ -2143,7 +2143,7 @@ ydisk skill show [name] [options]
 
 | Argument | | What it is |
 |---|---|---|
-| `name` | optional | a part of this skill, or a skill shipped for a task: api-disk, api-disk-trash-resources, api-disk-resources, api-disk-public-resources, api-disk-operations-operation-id, api. |
+| `name` | optional | a part of this skill, or a skill shipped for a task: mirrors, editing, api-disk, api-disk-trash-resources, api-disk-resources, api-disk-public-resources, api-disk-operations-operation-id, api. |
 
 | Option | What it does |
 |---|---|
