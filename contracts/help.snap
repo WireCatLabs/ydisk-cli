@@ -3,25 +3,35 @@ ydisk — Yandex Disk for your AI agents: chosen folders as searchable text, and
 Usage: ydisk <profile> <command> [options]
 Account commands start with your profile, a name you choose; none is ever assumed.
 
-Works with:
-  tg                      Telegram in the same local store: search, review and tasks offline
-  max                     MAX in the same local store: search, review and tasks offline
-  wa                      WhatsApp in the same local store: search, review and tasks offline
-  zm                      Zoom meetings: transcripts and summaries, searchable with your other WireCat data
-  drive                   Google Drive and Docs as local text, searchable with your other WireCat data
-  gcal                    Google Calendar events, searchable with your other WireCat data
-  wcat context <person>   one person across messengers, mail, notes and meetings
-  files                   notes folders, Obsidian vaults, PDF and Word files, searchable with your other WireCat data
-  mail                    IMAP mail in the same local store: search your mailbox offline, next to your other WireCat data
-  b24                     Bitrix24 CRM: deals, leads and pipelines, searchable with your other WireCat data
-  amo                     amoCRM and Kommo: deals, contacts and companies, searchable with your other WireCat data
-  attio                   Attio CRM: deals, people and companies, searchable with your other WireCat data
-  pbx                     Asterisk PBX calls and recordings, searchable with your other WireCat data
-  notion                  Notion pages and databases as local text, searchable with your other WireCat data
-  wordpress               WordPress posts and pages, searchable with your other WireCat data
-  linear                  Linear issues and projects, searchable with your other WireCat data
+What you can do:
+  folders browse                 the Disk's folders, live, to choose one for folders add
+  sync                           copy what changed in the chosen folders as text
+  search "quarterly budget"      every copied file, by words and meaning
+  documents show <id>            one copied file's whole text
+  files download <path>          any Disk file's text, live
+  files update <path>            change a text file at the sha256 you read (--expected-fingerprint)
+  files upload <file> --dry-run  upload, move, delete to the trash or share a file
 
-Next:         ydisk session list  your profiles and their logged-in accounts
-              ydisk commands      every command, by section
-              ydisk help options  output, offline, timeouts, dry run
-For agents:   ydisk skill show    rules and the discovery loop
+Works with:
+  tg                             Telegram in the same local store: search, review and tasks offline
+  max                            MAX in the same local store: search, review and tasks offline
+  wa                             WhatsApp in the same local store: search, review and tasks offline
+  zm                             Zoom meetings: transcripts and summaries, searchable with your other WireCat data
+  drive                          Google Drive and Docs as local text, searchable with your other WireCat data
+  gcal                           Google Calendar events, searchable with your other WireCat data
+  wcat context <person>          one person across messengers, mail, notes and meetings
+  files                          notes folders, Obsidian vaults, PDF and Word files, searchable with your other WireCat data
+  mail                           IMAP mail in the same local store: search your mailbox offline, next to your other WireCat data
+  b24                            Bitrix24 CRM: deals, leads and pipelines, searchable with your other WireCat data
+  amo                            amoCRM and Kommo: deals, contacts and companies, searchable with your other WireCat data
+  attio                          Attio CRM: deals, people and companies, searchable with your other WireCat data
+  pbx                            Asterisk PBX calls and recordings, searchable with your other WireCat data
+  notion                         Notion pages and databases as local text, searchable with your other WireCat data
+  wordpress                      WordPress posts and pages, searchable with your other WireCat data
+  linear                         Linear issues and projects, searchable with your other WireCat data
+
+Start here:   ydisk personal session start  (any profile name works)
+              ydisk session list            your profiles and their logged-in accounts
+Next:         ydisk commands                every command, by section
+              ydisk help options            output, offline, timeouts, dry run
+For agents:   ydisk skill show              rules and the discovery loop
