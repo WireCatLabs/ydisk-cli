@@ -1,9 +1,10 @@
 ---
 name: yandex-disk-cli
 description: >-
-  Use ydisk to read the owner's Yandex Disk (Яндекс Диск): chosen folders copied as searchable text, and files live to
-  list, download, upload, edit, move or share. Use when a task needs a file or a fact from Yandex Disk, or a change to
-  files there.
+  The owner's Yandex Disk (Яндекс Диск) through ydisk: copy chosen folders in as text, and list, download, upload,
+  edit, move or share files live. Use to sync or change files there. To find or read what a file says (even when the
+  question names Yandex Disk), start with `wcat search all`; ydisk's own search and reads are the fallback when wcat
+  is not installed.
 metadata:
   openclaw:
     requires:
@@ -29,9 +30,10 @@ yourself; if none is given, run a command without one and read the profiles the 
 
 ## Typical flow
 
-1. `ydisk personal status --json` shows the last sync and what is pending; `ydisk personal sync --json` brings the
+1. Find a file: `wcat search all '<a few key words>' --compact`. Without wcat: `ydisk personal search "quarterly
+   budget" --json` gives the file id and an excerpt.
+2. `ydisk personal status --json` shows the last sync and what is pending; `ydisk personal sync --json` brings the
    copy up to date. Run it again while it says `complete: false`.
-2. Find a file: `ydisk personal search "quarterly budget" --json` gives the file id and an excerpt.
 3. Read it: `ydisk personal documents show <id> --json`; earlier versions with `documents history <id>`, what sync
    changed with `ydisk personal changes --since 1d --json`.
 4. A file outside the chosen folders is read live: `files list --folder /path`, then `files download <path> --json`,
