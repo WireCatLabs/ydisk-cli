@@ -12,5 +12,12 @@
     "target": "entity memory",
     "reason": "cli-core 2.0.0 gives `memory` another schema than cli-core 1.x; the published drive and memo are on cli-core 1.x, and the entry goes once they publish on 2.0.0.",
     "review_after": "2026-12-04"
+  },
+  {
+    "group": "ydisk",
+    "rule": "same-entity-schema",
+    "target": "entity note",
+    "reason": "cli-core 3.12.0 adds `author` to `note`; the published drive, max, tg, wa and wcat are on an older cli-core, and the entry goes once they publish on 3.12.0.",
+    "review_after": "2026-12-10"
   }
 ]

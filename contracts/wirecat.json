@@ -1665,6 +1665,7 @@
         "updated_at",
         "deleted_at",
         "tags",
+        "author",
         "excerpt",
         "found_by"
       ]
