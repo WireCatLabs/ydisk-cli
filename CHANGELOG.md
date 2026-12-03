@@ -2,6 +2,22 @@
 
 Notable changes to `@wirecat/yandex-disk-cli`. One section per version, newest first.
 
+## 0.12.4 — 03.12.2026
+
+### Fixed
+
+- **Times show in your computer's zone, with its offset** (`2026-01-15 00:30 +01:00`), in text output and compact
+  rows. `--json` keeps the UTC fields and adds a `<field>_local` beside each, plus `meta.timezone`.
+- **Built on @wirecat/cli-core 3.9.0 and @wirecat/cli-base 3.2.1** (were 3.8.1 and 3.1.4). The first `--help` screen
+  is shorter, and the API skill reference lists each group's commands at its top.
+- **The skill's description sends every read and search to `wcat search all`**, even when the question names Yandex
+  Disk; `ydisk`'s own search and reads are the fallback when wcat is not installed. The typical flow starts with
+  `wcat search all`. In a test, an agent picked a skill by its description and never tried wcat.
+- **The agent skill is shorter and starts with `wcat search all`.** `SKILL.md` keeps the typical flow, the
+  boundaries and the common mistakes; editing a file in place is in `ydisk skill show editing`, mirrored folders in
+  `ydisk skill show mirrors`. Agents search with wcat first and use `ydisk`'s own search when wcat is not installed.
+- **`ydisk --help` lists what you can do and where to start** (`ydisk personal session start`).
+
 ## 0.12.3 — 01.12.2026
 
 ### Fixed
