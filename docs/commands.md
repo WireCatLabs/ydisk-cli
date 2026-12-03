@@ -643,7 +643,7 @@ ydisk notes add <document> <text> [options]
 |---|---|
 | `--title <title>` | a title for the note. |
 
-**Returns:** note — ref, id, source, folder_id, path, title, text, revision, and 18 more; every field: ydisk commands info notes add
+**Returns:** note — ref, id, source, folder_id, path, title, text, revision, and 19 more; every field: ydisk commands info notes add
 
 **Next usually:** `ydisk notes show <document> <note>`, `ydisk notes edit <document> <note> <text>`, `ydisk notes remove <document> <note>`
 
@@ -667,7 +667,7 @@ ydisk notes list <document> [query] [options]
 | `--limit <n>` | how many notes to return. Default: `50`. |
 | `--page <n>` | which page to return. Default: `1`. |
 
-**Returns:** note — ref, id, source, folder_id, path, title, text, revision, and 18 more; every field: ydisk commands info notes list
+**Returns:** note — ref, id, source, folder_id, path, title, text, revision, and 19 more; every field: ydisk commands info notes list
 
 **Next usually:** `ydisk notes show <document> <note>`, `ydisk notes edit <document> <note> <text>`, `ydisk notes remove <document> <note>`
 
@@ -686,7 +686,7 @@ ydisk notes show <document> <note>
 | `document` | required | Yandex Disk file or folder id or URL in the local catalog, or a document:<n> ref. |
 | `note` | required | note:<id> reference, as notes list prints it. |
 
-**Returns:** note — ref, id, source, folder_id, path, title, text, revision, and 18 more; every field: ydisk commands info notes show
+**Returns:** note — ref, id, source, folder_id, path, title, text, revision, and 19 more; every field: ydisk commands info notes show
 
 **Next usually:** `ydisk notes edit <document> <note> <text>`, `ydisk notes remove <document> <note>`
 
@@ -712,7 +712,7 @@ ydisk notes edit <document> <note> <text> [options]
 |---|---|
 | `--revision <n>` | revision from notes show; a newer note is not overwritten. |
 
-**Returns:** note — ref, id, source, folder_id, path, title, text, revision, and 18 more; every field: ydisk commands info notes edit
+**Returns:** note — ref, id, source, folder_id, path, title, text, revision, and 19 more; every field: ydisk commands info notes edit
 
 **Next usually:** `ydisk notes show <document> <note>`, `ydisk notes remove <document> <note>`
 
