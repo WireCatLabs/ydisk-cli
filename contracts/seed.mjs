@@ -20,14 +20,8 @@ const core = async (name) => {
 
 if (!process.env.WIRECAT_CONTRACT_DENIED) throw new Error("requires the isolated contract runner")
 
-const [{ IDENTITY }, { PROVIDER }, { openAppStore, rememberAccount }, { documentIngestion }, { documentProfile }] =
-  await Promise.all([
-    previous("identity.js"),
-    previous("ingestion.js"),
-    core("cli"),
-    core("documents"),
-    core("documents/cli"),
-  ])
+const [{ IDENTITY }, { PROVIDER }, { openAppStore, rememberAccount }, { documentIngestion, documentProfile }] =
+  await Promise.all([previous("identity.js"), previous("ingestion.js"), core("cli"), core("documents")])
 
 const principal = "synthetic-principal"
 const file = {
