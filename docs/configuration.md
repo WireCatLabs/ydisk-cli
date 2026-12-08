@@ -49,7 +49,7 @@ An `api` command that does what a `files` command does also checks that command'
 stops `api resources-move` too. `--dry-run` on any change shows each key it checks and its level, without doing the
 change.
 
-`YDISK_READ_ONLY=1` refuses every change, whatever the permissions say. For one MCP server only, `--permission
+`WCYDISK_READ_ONLY=1` refuses every change, whatever the permissions say. For one MCP server only, `--permission
 files.delete=deny` makes a key stricter. See [connect your agent](mcp.md#decide-what-the-agent-may-change).
 
 ## Run records
@@ -83,6 +83,6 @@ only failures) or it ran with `--no-record`. `record_input` decides whether a ru
 
 | Variable | What it does |
 | --- | --- |
-| `YDISK_PROFILE` | The profile for commands that name none. |
-| `YDISK_READ_ONLY` | `1` refuses every change. |
-| `YDISK_TOKEN` | A Yandex OAuth token that every profile uses instead of its saved one, for a CI job or a container with no keyring. `session status` then names it as the token's source. |
+| `WCYDISK_PROFILE` | The profile for commands that name none. |
+| `WCYDISK_READ_ONLY` | `1` refuses every change. |
+| `WCYDISK_TOKEN` | A Yandex OAuth token that every profile uses instead of its saved one, for a CI job or a container with no keyring. `session status` then names it as the token's source. |

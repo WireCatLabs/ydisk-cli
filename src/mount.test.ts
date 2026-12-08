@@ -6,7 +6,7 @@ import { run } from "./program.js"
 import { FAKE_TOKEN, type FakeDisk, fakeDisk } from "./testing/fake-disk.js"
 import { signedIn } from "./testing/harness.js"
 
-const configFile = join(process.env.YDISK_CONFIG_DIR ?? "", "config.json")
+const configFile = join(process.env.WCYDISK_CONFIG_DIR ?? "", "config.json")
 afterEach(() => rmSync(configFile, { force: true }))
 
 interface Answer {

@@ -83,7 +83,7 @@ The MCP server offers every command, the ones that change the Disk included. At 
 delete, an overwrite and a public link, but over MCP there is no one to ask, so those run. Choose one of these for an
 agent:
 
-- **Read only.** `YDISK_READ_ONLY=1` in the server's environment refuses every change.
+- **Read only.** `WCYDISK_READ_ONLY=1` in the server's environment refuses every change.
 - **No changes on the Disk.** Set a key to `readonly`, such as `permissions.files readonly`. Reads still run, and
   so does what changes only this computer: `files download`, tags, notes and exports. The server runs those through
   `ydisk_read`, and `ydisk_write` refuses them and names `ydisk_read`.

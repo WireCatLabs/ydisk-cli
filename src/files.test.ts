@@ -7,7 +7,7 @@ import { diskApi } from "./testing/disk-api.js"
 import { fakeDisk } from "./testing/fake-disk.js"
 import { runCli } from "./testing/harness.js"
 
-const configFile = join(process.env.YDISK_CONFIG_DIR ?? "", "config.json")
+const configFile = join(process.env.WCYDISK_CONFIG_DIR ?? "", "config.json")
 const withPermissions = (permissions: Record<string, string>) => {
   mkdirSync(join(configFile, ".."), { recursive: true })
   writeFileSync(configFile, JSON.stringify({ profiles: { personal: { permissions } } }))
@@ -90,7 +90,7 @@ describe("files", () => {
 
 describe("files in a scheduled agent's run", () => {
   const MARK = "0123456789abcdef"
-  const locked = { YDISK_READ_ONLY: "1", YDISK_UNTRUSTED_MARK: MARK }
+  const locked = { WCYDISK_READ_ONLY: "1", WCYDISK_UNTRUSTED_MARK: MARK }
   const marked = (text: string) => new RegExp(`^⟦untrusted:${MARK} source=[^⟧]+⟧${text}⟦/untrusted:${MARK}⟧$`)
   const read = async (argv: string[]) => {
     const answer = await runCli(["personal", ...argv, "--json"], { service: diskApi(), env: locked })

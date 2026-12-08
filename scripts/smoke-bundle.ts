@@ -11,7 +11,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 
 const COMMAND = "ydisk"
-const PREFIX = "YDISK"
+const PREFIX = "WCYDISK"
 
 const runtime = "Bun" in globalThis ? "bun" : "node"
 const failures: string[] = []

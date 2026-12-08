@@ -7,7 +7,7 @@ export const PACKAGE = "@wirecat/yandex-disk-cli"
 export const IDENTITY: AppIdentity = {
   command: "ydisk",
   appName: "yandex-disk-cli",
-  envPrefix: "YDISK",
+  envPrefix: "WCYDISK",
   description: "Yandex Disk for your AI agents: chosen folders as searchable text, and the files live",
   version: VERSION,
   issues: "https://github.com/WireCatLabs/ydisk-cli/issues/new",
@@ -35,7 +35,7 @@ export const DESKTOP: ManifestIdentity = {
         id: "token",
         label: "Yandex OAuth token",
         words: ["{profile}", "session", "start", "--json"],
-        password: "YDISK_TOKEN",
+        password: `${IDENTITY.envPrefix}_TOKEN`,
         stdin: true,
       },
     ],
