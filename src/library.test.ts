@@ -179,10 +179,10 @@ describe("the file-size budget", () => {
   it("reads a file up to 10 GiB by default and follows MESSAGING_ATTACHMENT_MAX_MIB", () => {
     expect(skipReason(file(10 * 1024 ** 3), {})).toBeUndefined()
     expect(skipReason(file(10 * 1024 ** 3 + 1), {})).toBe(
-      "file is larger than 10 GiB; configure MESSAGING_ATTACHMENT_MAX_MIB",
+      "file is larger than 10 GiB; the owner raises MESSAGING_ATTACHMENT_MAX_MIB, then restarts the MCP server if one runs",
     )
     expect(skipReason(file(2 * 1024 ** 2), { MESSAGING_ATTACHMENT_MAX_MIB: "1" })).toBe(
-      "file is larger than 1 MiB; configure MESSAGING_ATTACHMENT_MAX_MIB",
+      "file is larger than 1 MiB; the owner raises MESSAGING_ATTACHMENT_MAX_MIB, then restarts the MCP server if one runs",
     )
   })
 })

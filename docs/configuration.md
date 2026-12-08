@@ -28,7 +28,7 @@ ydisk personal config unset limit
 | --- | --- |
 | `allow` | The command runs. |
 | `ask` | At a terminal the tool asks first. Over MCP there is no one to ask, so the command runs. |
-| `readonly` | A read runs. A change is refused. |
+| `readonly` | A read runs, and so does what changes only this computer, such as `files download`. A change on the Disk is refused. |
 | `deny` | The command is refused, with exit code 5. |
 
 Two keys guard the changes that are hard to undo. They are `ask` until you change them. The other `files` keys are
