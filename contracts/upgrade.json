@@ -3,7 +3,7 @@
   "args": ["../dist/bin/ydisk.js"],
   "previous": {
     "entry": "./previous/node_modules/@wirecat/previous-cli/dist/bin/ydisk.js",
-    "version": "0.12.5"
+    "version": "0.13.0"
   },
   "canaries": ["wirecat-synthetic-document-canary"],
   "cases": [
