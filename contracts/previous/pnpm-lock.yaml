@@ -12,8 +12,8 @@ importers:
   .:
     dependencies:
       '@wirecat/previous-cli':
-        specifier: npm:@wirecat/yandex-disk-cli@0.12.5
-        version: '@wirecat/yandex-disk-cli@0.12.5(@modelcontextprotocol/server@2.4.0)(liquidjs@10.30.0)'
+        specifier: npm:@wirecat/yandex-disk-cli@0.13.0
+        version: '@wirecat/yandex-disk-cli@0.13.0(@modelcontextprotocol/server@2.4.0)(liquidjs@10.30.0)'
 
 packages:
 
@@ -160,8 +160,8 @@ packages:
   '@wasm-audio-decoders/ogg-vorbis@0.1.20':
     resolution: {integrity: sha512-zaQPasU5usRjUDXtXOHYED5tfkR4QMXd+EH3Nrz1+4+M5pCsdD+s9YxJqb0oqnTyRu/KUujOmu5Z/m/NT47vwg==}
 
-  '@wirecat/cli-base@3.2.5':
-    resolution: {integrity: sha512-RQWYL5ucWEla5XgYGNFMOAerYccJqcDKexPeQYSAHyurSlp2xVK3xwPQAkMWZbaxg6mEVfWN1egUczYddpesqw==}
+  '@wirecat/cli-base@3.3.1':
+    resolution: {integrity: sha512-xne8RUIvdLKunlmD0Ak3j9sJUFg3822iUh/OIEzAydusrvhqfaQ/uLdov9220396S0wu1IVFVb1rgmE4wYNcIw==}
     engines: {node: ^22.16.0 || >=24}
     hasBin: true
     peerDependencies:
@@ -220,14 +220,14 @@ packages:
   '@wirecat/cli-core-sqlite@1.2.0':
     resolution: {integrity: sha512-Xu8eeuvgjNMsGiJz5V29jmuMkxrEYZQ5gQnf8lHSnqrf/wHSGEhskPSrvT9J293orUM1YSqMsDo56CwYLN0xJg==}
 
-  '@wirecat/cli-core@3.12.0':
-    resolution: {integrity: sha512-bptCkEDnI3vBIVRIQEnztLTgbhnWV7kyYxDpferQls+lLtjaXKdOdu/ZOxoOE4Un7uYvi+Uat2cClVCZEqfztw==}
+  '@wirecat/cli-core@3.18.0':
+    resolution: {integrity: sha512-AFooP8meVp7frcRwocK4csglmjzd+ni+eyYGpgx7MJW47kwcMxv5beY/YneUVz4Kr7P3j8cBS5uk+Mr+9HAhOQ==}
     engines: {node: ^22.16.0 || >=24}
     hasBin: true
     peerDependencies:
       '@modelcontextprotocol/server': ^2.4.0
       '@napi-rs/canvas': '>=0.1.69 <2'
-      '@wirecat/cli-base': ^2.0.0 || ^3.0.0
+      '@wirecat/cli-base': ^3.3.0
       commander: ^15.0.0
       liquidjs: ^10.30.0
       mysql2: ^3.24.6
@@ -247,8 +247,8 @@ packages:
       ssh2:
         optional: true
 
-  '@wirecat/yandex-disk-cli@0.12.5':
-    resolution: {integrity: sha512-XaKbuNhMI9ScRbfaI84l0m5jQDL+qwl5x8Ix1BYbFWOz+F25LPC7rbhjaDbQN1frOWKv2Zk1ZAw+2h1YFx6H1g==}
+  '@wirecat/yandex-disk-cli@0.13.0':
+    resolution: {integrity: sha512-VYPtRX+2BCkRZXaKnrl/W3nyXSdRK6MmQbgHbL+4jyhsc96TF+UvSvhveUJScRWIEu3F5nPQgbrmD8oxb3azXg==}
     engines: {node: ^22.16.0 || >=24}
     hasBin: true
 
@@ -811,7 +811,7 @@ snapshots:
       '@wasm-audio-decoders/common': 9.0.7
       codec-parser: 2.5.0
 
-  '@wirecat/cli-base@3.2.5(commander@15.0.0)':
+  '@wirecat/cli-base@3.3.1(commander@15.0.0)':
     dependencies:
       '@valibot/to-json-schema': 1.8.0(valibot@1.5.0)
       cli-table3: 0.6.5
@@ -851,13 +851,13 @@ snapshots:
       '@wirecat/cli-core-sqlite-linux-x64-musl': 1.2.0
       '@wirecat/cli-core-sqlite-win32-x64': 1.2.0
 
-  '@wirecat/cli-core@3.12.0(@modelcontextprotocol/server@2.4.0)(@wirecat/cli-base@3.2.5(commander@15.0.0))(commander@15.0.0)(liquidjs@10.30.0)':
+  '@wirecat/cli-core@3.18.0(@modelcontextprotocol/server@2.4.0)(@wirecat/cli-base@3.3.1(commander@15.0.0))(commander@15.0.0)(liquidjs@10.30.0)':
     dependencies:
       '@bomb.sh/tab': 0.0.22(commander@15.0.0)
       '@valibot/to-json-schema': 1.8.0(valibot@1.5.0)
       '@wasm-audio-decoders/flac': 0.2.11
       '@wasm-audio-decoders/ogg-vorbis': 0.1.20
-      '@wirecat/cli-base': 3.2.5(commander@15.0.0)
+      '@wirecat/cli-base': 3.3.1(commander@15.0.0)
       '@wirecat/cli-core-sqlite': 1.2.0
       '@xmldom/xmldom': 0.9.12
       chardet: 2.2.0
@@ -894,10 +894,10 @@ snapshots:
       - supports-color
       - typescript
 
-  '@wirecat/yandex-disk-cli@0.12.5(@modelcontextprotocol/server@2.4.0)(liquidjs@10.30.0)':
+  '@wirecat/yandex-disk-cli@0.13.0(@modelcontextprotocol/server@2.4.0)(liquidjs@10.30.0)':
     dependencies:
-      '@wirecat/cli-base': 3.2.5(commander@15.0.0)
-      '@wirecat/cli-core': 3.12.0(@modelcontextprotocol/server@2.4.0)(@wirecat/cli-base@3.2.5(commander@15.0.0))(commander@15.0.0)(liquidjs@10.30.0)
+      '@wirecat/cli-base': 3.3.1(commander@15.0.0)
+      '@wirecat/cli-core': 3.18.0(@modelcontextprotocol/server@2.4.0)(@wirecat/cli-base@3.3.1(commander@15.0.0))(commander@15.0.0)(liquidjs@10.30.0)
       commander: 15.0.0
       valibot: 1.5.0
     transitivePeerDependencies:
