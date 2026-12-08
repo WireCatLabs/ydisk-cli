@@ -2,6 +2,21 @@
 
 Notable changes to `@wirecat/yandex-disk-cli`. One section per version, newest first.
 
+## 0.14.0 — 08.12.2026
+
+### Changed — may break callers
+
+- **Rename `YDISK_*` to `WCYDISK_*`.** From this release ydisk reads only the `WCYDISK_` names (`WCYDISK_PROFILE`,
+  `WCYDISK_READ_ONLY`, `WCYDISK_TOKEN`, `WCYDISK_CONFIG_DIR`, `WCYDISK_STATE_DIR`, `WCYDISK_CACHE_DIR`,
+  `WCYDISK_NO_UPDATE_CHECK`); the old `YDISK_*` names do nothing. Rename them in your shell profile, scripts, cron jobs
+  and systemd units. Restart a running `mcp serve` or `mcp server start`.
+
+### Fixed
+
+- **An MCP call answers as the same command in a terminal** (cli-core 3.19.0): the same refusals with the owner's fix
+  line, MCP field names in errors, option defaults in the tool schemas, and a command kept off MCP says that the owner
+  runs it in a terminal.
+
 ## 0.13.0 — 08.12.2026
 
 ### Changed — may break callers
