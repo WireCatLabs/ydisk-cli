@@ -61,8 +61,8 @@
     "spec:sync": "node --experimental-strip-types scripts/sync-spec.ts"
   },
   "dependencies": {
-    "@wirecat/cli-base": "3.2.5",
-    "@wirecat/cli-core": "3.12.0",
+    "@wirecat/cli-base": "3.2.9",
+    "@wirecat/cli-core": "3.14.2",
     "commander": "15.0.0",
     "valibot": "1.5.0"
   },
@@ -74,7 +74,7 @@
     "@scalar/openapi-upgrader": "0.4.6",
     "@types/node": "22.20.5",
     "@vitest/coverage-v8": "5.0.5",
-    "@wirecat/cli-testing": "0.7.3",
+    "@wirecat/cli-testing": "0.7.4",
     "cspell": "10.4.0",
     "esbuild": "0.28.2",
     "lefthook": "2.2.2",
