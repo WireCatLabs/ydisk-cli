@@ -1798,7 +1798,7 @@
             "--json"
           ],
           "stdin": true,
-          "password": "YDISK_TOKEN"
+          "password": "WCYDISK_TOKEN"
         }
       ]
     },
@@ -1902,7 +1902,7 @@
     "storeReset": null,
     "storage": {
       "app": "yandex-disk-cli",
-      "env": "YDISK"
+      "env": "WCYDISK"
     },
     "settings": null,
     "accountRemove": {
