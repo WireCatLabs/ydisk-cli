@@ -110,7 +110,7 @@ export const skipReason = (file: SourceFile, env: NodeJS.ProcessEnv = process.en
   return !readableFile(file)
     ? `unsupported type: ${file.mime}`
     : (file.size ?? 0) > max
-      ? `file is larger than ${sizeText(max)}; configure MESSAGING_ATTACHMENT_MAX_MIB`
+      ? `file is larger than ${sizeText(max)}; the owner raises MESSAGING_ATTACHMENT_MAX_MIB, then restarts the MCP server if one runs`
       : undefined
 }
 

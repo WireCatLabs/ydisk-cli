@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { changesAuthorityAt, type RunOptions, readsOverMcpAt } from "@wirecat/cli-core"
+import { changesAuthorityAt, type RunOptions, readsOverMcpAt, staysLocalAt } from "@wirecat/cli-core"
 import { mcpOverStdio, ownCatalogue } from "@wirecat/cli-core/testing"
 import { expect, it } from "vitest"
 import { permissions } from "./config.js"
@@ -30,6 +30,7 @@ it("pins this CLI's own commands an agent can find, as reads or writes", async (
     exclude: [["mcp"]],
     authority: changesAuthorityAt(program),
     fetchOnly: readsOverMcpAt(program),
+    fetches: staysLocalAt(program),
     permissions,
   }
   await expect(`${JSON.stringify(ownCatalogue(program, options), null, 2)}\n`).toMatchFileSnapshot(
@@ -180,4 +181,65 @@ it("over MCP an agent edits a text file at the sha256 it read, as a write, and r
     expect(await mcp.close()).toBe(0)
     rmSync(file, { force: true })
   }
+})
+
+it("under readonly the terminal and MCP agree: a download that only reads runs, a delete on the Disk is refused", async () => {
+  const file = join(process.env.YDISK_CONFIG_DIR ?? "", "config.json")
+  mkdirSync(join(file, ".."), { recursive: true })
+  const levels = { "files.download": "readonly", "files.delete": "readonly" }
+  writeFileSync(file, JSON.stringify({ profiles: { personal: { permissions: levels } } }))
+  const service = diskApi()
+  const options: RunOptions & ServiceEnvironment = { tty: false, keyring: signedIn(), fetch: service.fetch }
+  const mcp = await mcpOverStdio((streams) => run(["personal", "mcp", "serve"], { ...options, ...streams }))
+  try {
+    const typed = await runCli(["personal", "files", "download", "/Work/plan.txt", "--json"], { service })
+    expect(typed.code, typed.err).toBe(0)
+    const read = await mcp.call("ydisk_read", { command: "files download", arguments: { path: "/Work/plan.txt" } })
+    expect(read.isError, JSON.stringify(read.body)).toBe(false)
+    expect(JSON.stringify(read.body)).toContain("hello")
+
+    const deleted = await runCli(["personal", "files", "delete", "/Work/plan.txt", "--yes", "--json"], { service })
+    expect(deleted.code).toBe(5)
+    const asked = await mcp.call("ydisk_write", { command: "files delete", arguments: { path: "/Work/plan.txt" } })
+    expect(asked.isError).toBe(true)
+    expect(JSON.stringify(asked.body)).toContain("permission_error")
+    expect(service.calls.filter((call) => call.method === "DELETE")).toEqual([])
+  } finally {
+    expect(await mcp.close()).toBe(0)
+    rmSync(file, { force: true })
+  }
+})
+
+it("under readonly a local tag runs in the terminal and through ydisk_read, and ydisk_write names ydisk_read", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "ydisk-mcp-"))
+  const env = {
+    ...process.env,
+    YDISK_STATE_DIR: join(dir, "state"),
+    YDISK_CONFIG_DIR: join(dir, "config"),
+    YDISK_CACHE_DIR: join(dir, "cache"),
+    MESSAGING_STORE: join(dir, "wirecat.db"),
+  }
+  const service = fakeDisk()
+  service.put("disk:/Work")
+  service.put("disk:/Work/plan.txt", "quarterly budget")
+  const typed = (...argv: string[]) => runCli(["personal", ...argv, "--json"], { service, env })
+  expect((await typed("folders", "add", "/Work")).code).toBe(0)
+  expect((await typed("sync")).code).toBe(0)
+  expect((await typed("config", "set", "permissions.tags", "readonly")).code).toBe(0)
+  const id = service.nodes.get("disk:/Work/plan.txt")?.resource_id as string
+  const tagged = await typed("tags", "add", id, "budget")
+  expect(tagged.code, tagged.err).toBe(0)
+  const options: RunOptions & ServiceEnvironment = { tty: false, keyring: signedIn(), fetch: service.fetch, env }
+  const mcp = await mcpOverStdio((streams) => run(["personal", "mcp", "serve"], { ...options, ...streams }))
+  try {
+    const read = await mcp.call("ydisk_read", { command: "tags add", arguments: { document: id, tags: ["q3"] } })
+    expect(read.isError, JSON.stringify(read.body)).toBe(false)
+    const write = await mcp.call("ydisk_write", { command: "tags add", arguments: { document: id, tags: ["q4"] } })
+    expect(write.isError).toBe(true)
+    expect(JSON.stringify(write.body)).toContain("ydisk_read")
+  } finally {
+    expect(await mcp.close()).toBe(0)
+  }
+  const tags = (await typed("tags", "list", id)).json().items as { tag: string }[]
+  expect(tags.map((one) => one.tag).sort()).toEqual(["budget", "q3"])
 })
