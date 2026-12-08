@@ -141,7 +141,7 @@ it("over MCP an agent can neither approve many changes nor change a mirror's exc
     }
     const changed = await mcp.call("ydisk_write", { command: "mirrors update", arguments: { id: "x", ignore: ["P"] } })
     expect(changed.isError).toBe(true)
-    expect(JSON.stringify(changed.body)).toContain('no command \\"mirrors update\\" here')
+    expect(JSON.stringify(changed.body)).toContain('\\"mirrors update\\" is not offered over MCP')
     expect(service.calls).toEqual([])
   } finally {
     expect(await mcp.close()).toBe(0)
@@ -171,7 +171,7 @@ it("over MCP an agent edits a text file at the sha256 it read, as a write, and r
     expect(asRead.isError).toBe(true)
     expect(service.nodes.has("disk:/x.md")).toBe(false)
     const noText = await mcp.call("ydisk_write", { command: "files update", arguments: { path: "/empty.md" } })
-    expect(JSON.stringify(noText.body)).toContain("--text")
+    expect(noText.body).toMatchObject({ error: { code: "validation_error", param: "text" } })
     expect(service.nodes.has("disk:/empty.md")).toBe(false)
     const cells = await mcp.call("ydisk_read", { command: "files sheets show", arguments: { path: "/budget.xlsx" } })
     expect(cells.isError, JSON.stringify(cells.body)).toBe(false)
