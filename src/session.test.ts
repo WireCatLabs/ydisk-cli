@@ -12,7 +12,7 @@ import { diskApi } from "./testing/disk-api.js"
 import { FAKE_TOKEN, fakeDisk } from "./testing/fake-disk.js"
 import { runCli, signedIn } from "./testing/harness.js"
 
-const configFile = join(process.env.YDISK_CONFIG_DIR ?? "", "config.json")
+const configFile = join(process.env.WCYDISK_CONFIG_DIR ?? "", "config.json")
 const withPermissions = (permissions: Record<string, string>) => {
   mkdirSync(join(configFile, ".."), { recursive: true })
   writeFileSync(configFile, JSON.stringify({ profiles: { personal: { permissions } } }))

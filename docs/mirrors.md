@@ -304,7 +304,7 @@ Each sync write checks the command's own permission, `mirrors.sync` or `mirrors.
   once per run.
 
 With `files.delete` set to `deny`, a sync still sends and brings down new files, and lists each replace or deletion
-it skipped under `errors`. `YDISK_READ_ONLY=1` refuses a sync; `mirrors preview` and `mirrors status` still work.
+it skipped under `errors`. `WCYDISK_READ_ONLY=1` refuses a sync; `mirrors preview` and `mirrors status` still work.
 
 Over MCP an agent may run `mirrors list`, `mirrors status`, `mirrors preview`, `mirrors sync` and
 `mirrors conflicts list`, `show` and `resolve --keep`, but not `--allow-deletions`, `--allow-replacements`,

@@ -5,7 +5,7 @@
 Every command, option and exit code, generated from the program itself. For the same list as JSON, run
 `ydisk commands --json`.
 
-**The first word is the profile**, a name you choose: `ydisk personal config show`. `YDISK_PROFILE`
+**The first word is the profile**, a name you choose: `ydisk personal config show`. `WCYDISK_PROFILE`
 does the same for a whole shell session. No profile is assumed: a command that uses an account stops without one and
 lists the profiles on this computer.
 
@@ -73,7 +73,7 @@ ydisk session start [options]
 
 ### `ydisk session status`
 
-show where this profile's token comes from: YDISK_TOKEN, the keyring or a file, never the token; --check asks Yandex Disk whose token it is
+show where this profile's token comes from: WCYDISK_TOKEN, the keyring or a file, never the token; --check asks Yandex Disk whose token it is
 
 ```sh
 ydisk session status [options]

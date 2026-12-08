@@ -74,7 +74,7 @@ it("doctor --online answers even when npm cannot be reached", async () => {
 })
 
 it("a denied command is offered as unavailable and refused before any request (WC-PERM-23)", async () => {
-  const file = join(process.env.YDISK_CONFIG_DIR ?? "", "config.json")
+  const file = join(process.env.WCYDISK_CONFIG_DIR ?? "", "config.json")
   mkdirSync(join(file, ".."), { recursive: true })
   writeFileSync(file, JSON.stringify({ profiles: { personal: { permissions: { "files.list": "deny" } } } }))
   const service = fakeDisk()
@@ -149,13 +149,13 @@ it("over MCP an agent can neither approve many changes nor change a mirror's exc
 })
 
 it("over MCP an agent edits a text file at the sha256 it read, as a write, and reads a workbook's cells", async () => {
-  const file = join(process.env.YDISK_CONFIG_DIR ?? "", "config.json")
+  const file = join(process.env.WCYDISK_CONFIG_DIR ?? "", "config.json")
   mkdirSync(join(file, ".."), { recursive: true })
   writeFileSync(file, JSON.stringify({ profiles: { personal: { permissions: { "files.delete": "allow" } } } }))
   const service = fakeDisk()
   service.put("disk:/notes.md", "first draft")
   service.put("disk:/budget.xlsx", readFileSync(join(import.meta.dirname, "testing", "fixtures", "budget.xlsx")))
-  const env = { ...process.env, YDISK_STATE_DIR: join(mkdtempSync(join(tmpdir(), "ydisk-mcp-")), "state") }
+  const env = { ...process.env, WCYDISK_STATE_DIR: join(mkdtempSync(join(tmpdir(), "ydisk-mcp-")), "state") }
   const options: RunOptions & ServiceEnvironment = { tty: false, keyring: signedIn(), fetch: service.fetch, env }
   const mcp = await mcpOverStdio((streams) => run(["personal", "mcp", "serve"], { ...options, ...streams }))
   try {
@@ -184,7 +184,7 @@ it("over MCP an agent edits a text file at the sha256 it read, as a write, and r
 })
 
 it("under readonly the terminal and MCP agree: a download that only reads runs, a delete on the Disk is refused", async () => {
-  const file = join(process.env.YDISK_CONFIG_DIR ?? "", "config.json")
+  const file = join(process.env.WCYDISK_CONFIG_DIR ?? "", "config.json")
   mkdirSync(join(file, ".."), { recursive: true })
   const levels = { "files.download": "readonly", "files.delete": "readonly" }
   writeFileSync(file, JSON.stringify({ profiles: { personal: { permissions: levels } } }))
@@ -214,9 +214,9 @@ it("under readonly a local tag runs in the terminal and through ydisk_read, and 
   const dir = mkdtempSync(join(tmpdir(), "ydisk-mcp-"))
   const env = {
     ...process.env,
-    YDISK_STATE_DIR: join(dir, "state"),
-    YDISK_CONFIG_DIR: join(dir, "config"),
-    YDISK_CACHE_DIR: join(dir, "cache"),
+    WCYDISK_STATE_DIR: join(dir, "state"),
+    WCYDISK_CONFIG_DIR: join(dir, "config"),
+    WCYDISK_CACHE_DIR: join(dir, "cache"),
     MESSAGING_STORE: join(dir, "wirecat.db"),
   }
   const service = fakeDisk()

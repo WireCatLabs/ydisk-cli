@@ -18,10 +18,10 @@ root=$(cd -- "$(dirname -- "$0")/.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-export YDISK_CONFIG_DIR="$work/config" YDISK_STATE_DIR="$work/state" YDISK_CACHE_DIR="$work/cache"
+export WCYDISK_CONFIG_DIR="$work/config" WCYDISK_STATE_DIR="$work/state" WCYDISK_CACHE_DIR="$work/cache"
 export MESSAGING_STORE="$work/wirecat.db"
 export DBUS_SESSION_BUS_ADDRESS="disabled:"
-unset YDISK_TOKEN
+unset WCYDISK_TOKEN
 cli=(node "$root/dist/bin/ydisk.js")
 
 pnpm --dir "$root" -s build >/dev/null

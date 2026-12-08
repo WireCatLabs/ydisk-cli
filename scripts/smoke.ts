@@ -66,16 +66,16 @@ try {
     { encoding: "utf8", env: npmEnv, stdio: "pipe" },
   )
   const env = {
-    ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(XDG_|YDISK_)/.test(key))),
+    ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(XDG_|WCYDISK_)/.test(key))),
     NODE_OPTIONS: "",
     HOME: temp,
     DBUS_SESSION_BUS_ADDRESS: "disabled:",
-    YDISK_CONFIG_DIR: join(temp, "config"),
-    YDISK_STATE_DIR: join(temp, "state"),
-    YDISK_CACHE_DIR: join(temp, "cache"),
+    WCYDISK_CONFIG_DIR: join(temp, "config"),
+    WCYDISK_STATE_DIR: join(temp, "state"),
+    WCYDISK_CACHE_DIR: join(temp, "cache"),
     WIRECAT_STATE_DIR: join(temp, "wirecat"),
     MESSAGING_STORE: join(temp, "never-owner.db"),
-    YDISK_NO_UPDATE_CHECK: "1",
+    WCYDISK_NO_UPDATE_CHECK: "1",
   }
   const bin = join(installed, "node_modules", name, "dist/bin/ydisk.js")
   const run = (args: string[]) =>

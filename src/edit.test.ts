@@ -8,7 +8,7 @@ import { diskApi } from "./testing/disk-api.js"
 import { fakeDisk } from "./testing/fake-disk.js"
 import { runCli } from "./testing/harness.js"
 
-const configFile = join(process.env.YDISK_CONFIG_DIR ?? "", "config.json")
+const configFile = join(process.env.WCYDISK_CONFIG_DIR ?? "", "config.json")
 const withPermissions = (permissions: Record<string, string>) => {
   mkdirSync(join(configFile, ".."), { recursive: true })
   writeFileSync(configFile, JSON.stringify({ profiles: { personal: { permissions } } }))
@@ -29,7 +29,7 @@ const setup = () => {
   const state = join(mkdtempSync(join(tmpdir(), "ydisk-edit-")), "state")
   const uploads = () => service.calls.filter((call) => call.url.host === "uploader1.disk.yandex.net")
   const cli = (argv: string[], options: { stdin?: string; answer?: (question: string) => string } = {}) =>
-    runCli(["personal", "files", ...argv], { service, env: { YDISK_STATE_DIR: state }, ...options })
+    runCli(["personal", "files", ...argv], { service, env: { WCYDISK_STATE_DIR: state }, ...options })
   return { service, state, uploads, cli }
 }
 
@@ -109,7 +109,7 @@ describe("files update", () => {
     const state = join(mkdtempSync(join(tmpdir(), "ydisk-edit-")), "state")
     const raced = await runCli(
       ["personal", "files", "update", "/notes.md", "--text", NEW, "--expected-fingerprint", sha256(OLD), "--json"],
-      { service: { fetch }, env: { YDISK_STATE_DIR: state } },
+      { service: { fetch }, env: { WCYDISK_STATE_DIR: state } },
     )
     expect(raced.json()).toMatchObject({ error: { code: "conflict", reason: "mirror.remote-changed" } })
     expect(uploads()).toEqual([])

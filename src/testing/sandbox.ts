@@ -8,11 +8,11 @@ const saved = { ...process.env }
 // cli-base's setup already gave this file a fresh TMPDIR and HOME, a keyring that throws and no network, and points
 // every folder and store variable at them (WC-TEST-1, WC-STORE-14). The config folder is set only because tests
 // write into it by name.
-process.env.YDISK_CONFIG_DIR = join(tmpdir(), "config")
-process.env.YDISK_NO_UPDATE_CHECK = "1"
-process.env.YDISK_TEST_ARGV_LOG = ARGV_LOG
-delete process.env.YDISK_PROFILE
-delete process.env.YDISK_READ_ONLY
+process.env.WCYDISK_CONFIG_DIR = join(tmpdir(), "config")
+process.env.WCYDISK_NO_UPDATE_CHECK = "1"
+process.env.WCYDISK_TEST_ARGV_LOG = ARGV_LOG
+delete process.env.WCYDISK_PROFILE
+delete process.env.WCYDISK_READ_ONLY
 delete process.env.AI_AGENT
 delete process.env.CLAUDECODE
 

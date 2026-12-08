@@ -19,13 +19,13 @@ const setup = (files: Record<string, string> = {}, local: Record<string, string>
   const disk = fakeDisk()
   disk.put("disk:/Notes")
   for (const [path, text] of Object.entries(files)) disk.put(`disk:/Notes/${path}`, text)
-  const env = { YDISK_STATE_DIR: join(dir, "state"), YDISK_CONFIG_DIR: join(dir, "config") }
+  const env = { WCYDISK_STATE_DIR: join(dir, "state"), WCYDISK_CONFIG_DIR: join(dir, "config") }
   const cli = (args: string[], options: { env?: object } = {}) =>
     runCli(["personal", "mirrors", ...args, "--json"], { service: disk, env: { ...env, ...options.env } })
   const permit = (permissions: Record<string, string>) => {
-    mkdirSync(env.YDISK_CONFIG_DIR, { recursive: true })
+    mkdirSync(env.WCYDISK_CONFIG_DIR, { recursive: true })
     writeFileSync(
-      join(env.YDISK_CONFIG_DIR, "config.json"),
+      join(env.WCYDISK_CONFIG_DIR, "config.json"),
       JSON.stringify({ profiles: { personal: { permissions } } }),
     )
   }
@@ -271,7 +271,7 @@ it("preview marks each planned path in a scheduled agent's run", async () => {
   const { cli, root } = setup({ "there.txt": "t" })
   const id = await added(cli, root)
   const MARK = "0123456789abcdef"
-  const preview = await cli(["preview", id], { env: { YDISK_READ_ONLY: "1", YDISK_UNTRUSTED_MARK: MARK } })
+  const preview = await cli(["preview", id], { env: { WCYDISK_READ_ONLY: "1", WCYDISK_UNTRUSTED_MARK: MARK } })
   expect(preview.code, preview.err).toBe(0)
   expect((preview.json().items as Synced[])[0]?.plan).toEqual([
     {
@@ -337,7 +337,7 @@ it("a sync asks once for each key at ask, however many files it replaces or dele
 it("the read-only switch refuses a sync before any write, and preview still runs", async () => {
   const { cli, root, disk } = setup({}, { "here.txt": "h" })
   const id = await added(cli, root)
-  const locked = { env: { YDISK_READ_ONLY: "1" } }
+  const locked = { env: { WCYDISK_READ_ONLY: "1" } }
   const refused = await cli(["sync", id, "--yes"], locked)
   expect(refused.code).not.toBe(0)
   expect(disk.calls.filter((call) => call.method !== "GET")).toEqual([])
@@ -348,7 +348,7 @@ it("the read-only switch refuses a sync before any write, and preview still runs
 it("a sync signed in to another account is refused", async () => {
   const { cli, root, env } = setup({ "a.txt": "a" })
   const id = await added(cli, root)
-  const list = join(env.YDISK_STATE_DIR, "profiles", "personal", "mirrors.json")
+  const list = join(env.WCYDISK_STATE_DIR, "profiles", "personal", "mirrors.json")
   writeFileSync(list, readFileSync(list, "utf8").replace('"account": "1000"', '"account": "2000"'))
   const ran = await synced(cli, id)
   expect(ran.json()).toMatchObject({ error: { code: "authentication_error", reason: "profile.wrong-account" } })
@@ -555,7 +555,7 @@ it("add refuses a Disk path that is a file, and an unreadable mirror list is ref
   const file = await cli(["add", "/Notes/a.txt", root])
   expect(file.json()).toMatchObject({ error: { code: "validation_error", reason: "mirror.not-folder" } })
   await added(cli, root)
-  const list = join(env.YDISK_STATE_DIR, "profiles", "personal", "mirrors.json")
+  const list = join(env.WCYDISK_STATE_DIR, "profiles", "personal", "mirrors.json")
   writeFileSync(list, "{ not json")
   expect((await cli(["list"])).json()).toMatchObject({ error: { code: "configuration_error" } })
   writeFileSync(list, JSON.stringify([{ id: "x" }]))
@@ -576,8 +576,8 @@ it("add refuses a credential folder, and a folder that is or holds the CLI's own
   mkdirSync(ssh, { recursive: true })
   const keyrings = join(dir, "home", ".local", "share", "keyrings")
   mkdirSync(keyrings, { recursive: true })
-  mkdirSync(env.YDISK_STATE_DIR, { recursive: true })
-  for (const path of [ssh, keyrings, env.YDISK_STATE_DIR, dir]) {
+  mkdirSync(env.WCYDISK_STATE_DIR, { recursive: true })
+  for (const path of [ssh, keyrings, env.WCYDISK_STATE_DIR, dir]) {
     const refused = await cli(["add", "/Notes", path])
     expect(refused.json(), path).toMatchObject({ error: { code: "validation_error", reason: "mirror.not-folder" } })
   }

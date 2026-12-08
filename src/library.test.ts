@@ -34,9 +34,9 @@ const sourceOver = (disk: FakeDisk) =>
 const sandbox = () => {
   const dir = mkdtempSync(join(tmpdir(), "ydisk-library-"))
   return {
-    YDISK_STATE_DIR: join(dir, "state"),
-    YDISK_CONFIG_DIR: join(dir, "config"),
-    YDISK_CACHE_DIR: join(dir, "cache"),
+    WCYDISK_STATE_DIR: join(dir, "state"),
+    WCYDISK_CONFIG_DIR: join(dir, "config"),
+    WCYDISK_CACHE_DIR: join(dir, "cache"),
     MESSAGING_STORE: join(dir, "wirecat.db"),
   }
 }
@@ -310,7 +310,7 @@ describe("folders browse", () => {
     const marked = (text: string) => new RegExp(`^⟦untrusted:${MARK} source=[^⟧]+⟧${text}⟦/untrusted:${MARK}⟧$`)
     const answer = await runCli(["personal", "folders", "browse", "--folder", "/Work", "--json"], {
       service: tree(),
-      env: { ...sandbox(), YDISK_READ_ONLY: "1", YDISK_UNTRUSTED_MARK: MARK },
+      env: { ...sandbox(), WCYDISK_READ_ONLY: "1", WCYDISK_UNTRUSTED_MARK: MARK },
     })
     expect(answer.code, answer.err).toBe(0)
     const notes = (answer.json().items as Record<string, unknown>[]).find((item) => String(item.name).includes("Notes"))

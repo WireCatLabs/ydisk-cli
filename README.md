@@ -244,7 +244,7 @@ ydisk personal config set permissions.files.delete deny
 ydisk personal mcp serve --permission files.share=deny   # stricter for this server only
 ```
 
-`YDISK_READ_ONLY=1` refuses every change.
+`WCYDISK_READ_ONLY=1` refuses every change.
 
 More: [settings](https://github.com/WireCatLabs/ydisk-cli/blob/main/docs/configuration.md#permissions)
 

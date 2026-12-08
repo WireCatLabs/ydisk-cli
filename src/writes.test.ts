@@ -6,7 +6,7 @@ import { diskApi } from "./testing/disk-api.js"
 import { runCli } from "./testing/harness.js"
 
 const HASH = "a".repeat(64)
-const configFile = join(process.env.YDISK_CONFIG_DIR ?? "", "config.json")
+const configFile = join(process.env.WCYDISK_CONFIG_DIR ?? "", "config.json")
 const withPermissions = (permissions: Record<string, string>) => {
   mkdirSync(join(configFile, ".."), { recursive: true })
   writeFileSync(configFile, JSON.stringify({ profiles: { personal: { permissions } } }))
@@ -51,7 +51,7 @@ it("a deny on a write, or the read-only lock, stops it before any request", asyn
   expect(denied.code).toBe(5)
   expect(denied.json()).toMatchObject({ error: { code: "permission_error" } })
   rmSync(configFile)
-  const locked = await runCli([...CREATE, "--json"], { service, env: { YDISK_READ_ONLY: "1" } })
+  const locked = await runCli([...CREATE, "--json"], { service, env: { WCYDISK_READ_ONLY: "1" } })
   expect(locked.code).toBe(5)
   expect(service.calls).toEqual([])
 })
