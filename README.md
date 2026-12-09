@@ -28,7 +28,7 @@
   without opening a browser.
 - **Edit a file where it is.** An agent changes a Markdown note, cells of an Excel workbook or paragraphs of a Word
   document on the Disk, at the content it read. A file without a public link is checked by the Disk itself at the
-  moment of the write; a shared one is checked just before it. What the edit replaced is kept on your computer.
+  moment of the write, and a shared one is checked just before it. What the edit replaced is kept on your computer.
 - **You decide what an agent may change.** Deleting and public links ask first at a terminal. Over MCP nobody can
   answer, so an agent does them until you set them to `deny`.
 
@@ -40,18 +40,18 @@
   and answers from it.
 - **Change a note, a spreadsheet or a letter in place.** `files update` writes a text file, `files sheets update`
   writes cells and keeps the workbook's formatting and formulas, `files documents update` replaces paragraphs and
-  keeps their style; `files sheets create` and `files documents create` make a new one. Each edit takes the file's
-  `sha256` from when it was read and is refused when someone changed the file since; `files history` and
+  keeps their style. `files sheets create` and `files documents create` make a new one. Each edit takes the file's
+  `sha256` from when it was read and is refused when someone changed the file since. `files history` and
   `files restore` put an earlier version back.
 - **Keep the Disk tidy.** Move, copy, rename into a folder, and delete to the trash, where `files restore` brings a
   file back.
 - **Share on request.** A public link for a file or folder, and close it again when you are done.
-- **A folder on your computer that stays in step with the Disk.** Edit files with your own tools; a mirror sends
+- **A folder on your computer that stays in step with the Disk.** Edit files with your own tools, and a mirror sends
   your changes up and brings the Disk's down. Mirror one folder or the whole Disk, and leave out the folders you
-  choose. A note edited here and on your phone in different places is merged; a real conflict waits for you in
+  choose. A note edited here and on your phone in different places is merged. A real conflict waits for you in
   `mirrors conflicts`. A deleted file goes to a trash, never away, and many deletions at once wait for your approval.
 - **The Disk as a folder in your file manager, read-only.** `ydisk personal files serve` shows a Disk folder next
-  to your own, on Linux, macOS and Windows, with nothing to install. Open and read any file there; nothing can delete
+  to your own, on Linux, macOS and Windows, with nothing to install. Open and read any file there, but nothing can delete
   or change the Disk through it ([mount](https://github.com/WireCatLabs/ydisk-cli/blob/main/docs/mount.md)).
 - **See the whole picture.** The copies sit next to your messages, mail, notes and meetings from the other WireCat
   tools, so one search covers all of them.
@@ -92,11 +92,12 @@ In [WireCat Desktop](https://wirecat.dev/en/download), add Yandex Disk from the 
 when it asks. Or in a terminal:
 
 ```sh
-npm install -g @wirecat/yandex-disk-cli
+pnpm add -g @wirecat/yandex-disk-cli   # or: npm install -g @wirecat/yandex-disk-cli
+ydisk skill install                       # the agent skill, for Claude Code, Codex, Gemini CLI and OpenClaw
 ydisk doctor                              # what is set up, with no network
 ```
 
-You need Node.js 22.16 or a later 22.x, or 24 or later. Try it without installing:
+You need Node.js 22.16 or a later 22.x, or Node.js 24 or later. Try it without installing:
 `npx @wirecat/yandex-disk-cli --help`.
 
 Sign in once with a Yandex OAuth token. The token is kept in the system keyring, or in a private file only you can
