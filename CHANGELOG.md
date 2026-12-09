@@ -2,6 +2,13 @@
 
 Notable changes to `@wirecat/yandex-disk-cli`. One section per version, newest first.
 
+## 0.14.1 — 09.12.2026
+
+### Fixed
+
+- **`serve` no longer keeps one CPU core busy.** Its upkeep rescanned every source's words for typo correction again
+  and again on a large store; it now resumes where it stopped. Built on @wirecat/cli-core 3.19.2 (was 3.19.0).
+
 ## 0.14.0 — 08.12.2026
 
 ### Changed — may break callers
