@@ -7,3 +7,5 @@
   file looked untagged after the next sync.
 - **A write whose answer breaks off is `outcome_unknown`**, not `network_error`: the Disk had already done it, so check
   before you repeat it.
+- **A mirror conflict over a replaced file carries its own reason, `mirror.remote-replaced`.** `commands info` did not list
+  it, so the error carried only the general reason of its code.

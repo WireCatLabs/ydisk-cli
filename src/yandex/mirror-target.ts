@@ -310,7 +310,9 @@ export const diskTarget = (
       try {
         if ((await read(temporary))?.resource_id === sent.id)
           await settled(temporary, await writes.trash(temporary, sent.md5))
-      } catch {}
+      } catch {
+        // It stays hidden beside the file, and the error on its way says what happened.
+      }
     }
     try {
       const before = await read(path)
@@ -349,7 +351,10 @@ export const diskTarget = (
           reason: "upload.replace-interrupted",
         })
       // A move keeps the resource_id: it shows the new content at the path, and the owner's tags belong to it either way.
-      const there = await read(path).catch(() => undefined)
+      const there = await read(path).catch(() => {
+        // Not knowing is an outcome of its own, told just below.
+        return undefined
+      })
       await rekey?.(id, sent.id)
       if (there?.resource_id !== sent.id)
         throw new CliError("outcome_unknown", `${SERVICE} did not confirm the move into ${path}; ${kept}`, {
