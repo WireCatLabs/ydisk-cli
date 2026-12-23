@@ -124,6 +124,34 @@ describe("the Yandex Disk source", () => {
     expect(downloads.every((call) => !call.auth)).toBe(true)
   })
 
+  it("names a text longer than a sync saves as not read, and does not save its start as the whole", async () => {
+    const disk = tree()
+    disk.put("disk:/Work/log.txt", `${"entry ".repeat(170_000)}lastword`)
+    disk.put("disk:/Work/full.txt", "x".repeat(1_000_000))
+    const env = sandbox()
+    const run = (...argv: string[]) => runCli(["personal", ...argv, "--json"], { service: disk, env })
+    await run("folders", "add", "/Work")
+    const synced = await run("sync")
+    expect(synced.code, synced.err).toBe(0)
+    const id = disk.nodes.get("disk:/Work/log.txt")?.resource_id
+    const { skipped } = synced.json().item as { skipped: unknown[] }
+    expect(skipped).toContainEqual({
+      id,
+      reason: expect.stringContaining("longer than 1000000 characters"),
+    })
+    expect(skipped).not.toContainEqual(
+      expect.objectContaining({ id: disk.nodes.get("disk:/Work/full.txt")?.resource_id }),
+    )
+  })
+
+  it("refuses to browse a file as a folder", async () => {
+    const answer = await runCli(["personal", "folders", "browse", "--folder", "/Work/plan.txt", "--json"], {
+      service: tree(),
+      env: sandbox(),
+    })
+    expect(`${answer.code} ${answer.out}${answer.err}`).toMatch(/^2 .*is a file on Yandex Disk, not a folder/)
+  })
+
   it("keeps a moved file's id, so its tags stay, and drops a file deleted on the Disk", async () => {
     const disk = tree()
     const env = sandbox()

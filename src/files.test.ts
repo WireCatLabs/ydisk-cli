@@ -25,6 +25,13 @@ describe("files", () => {
     expect(service.refusals).toEqual([])
   })
 
+  it("refuses to list a file, which is not an empty folder", async () => {
+    const answer = await runCli(["personal", "files", "list", "--folder", "/Work/plan.txt", "--json"], {
+      service: diskApi(),
+    })
+    expect(`${answer.code} ${answer.out}${answer.err}`).toMatch(/^2 .*is a file on Yandex Disk, not a folder/)
+  })
+
   it("downloads to a new local file, never sends the token to the download host, and keeps an existing file", async () => {
     const service = diskApi()
     const output = join(scratch(), "plan.txt")
