@@ -108,17 +108,19 @@ export const diskFor = (command: Command, events: EventSink | undefined, token: 
     ...source,
     ...diskWrites(api, links, environment.signal),
     // A replace that gave the file a new id moves its synced copy too, so the owner's tags and notes follow it.
-    target: diskTarget(api, links, environment.signal, async (from, to) => {
-      await rekeySyncedDocument({
-        env,
-        app: IDENTITY,
-        provider: PROVIDER,
-        ingestion: diskIngestion,
-        account: await source.identity(),
-        from,
-        to,
-        warn: renderer.warn,
-      })
+    target: diskTarget(api, links, environment.signal, async () => {
+      const account = await source.identity()
+      return (from, to) =>
+        rekeySyncedDocument({
+          env,
+          app: IDENTITY,
+          provider: PROVIDER,
+          ingestion: diskIngestion,
+          account,
+          from,
+          to,
+          warn: renderer.warn,
+        })
     }),
     mount: (root: string, onTruncated?: (path: string) => void) =>
       diskMount({ api, links, root, signal: environment.signal, ...(onTruncated ? { onTruncated } : {}) }),

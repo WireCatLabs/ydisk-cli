@@ -199,7 +199,12 @@ export const diskSource = (
       return { id: uid, login: login ?? null, name: display_name ?? null }
     },
     byPath,
-    page,
+    page: async (path, offset) => {
+      const listed = await page(path, offset)
+      if (!isFolder(listed.folder))
+        throw new CliError("validation_error", `${path} is a file on Yandex Disk, not a folder`, { param: "--folder" })
+      return listed
+    },
     identity: async () => (await user()).uid,
     metadata,
     children: async (id, folder) => {
@@ -230,7 +235,13 @@ export const diskSource = (
       if (isFolder(current)) throw new CliError("validation_error", "a folder has no text")
       const skipped = skipReason(current)
       if (skipped) return { metadata: current, markdown: "", text: "", tabs: [], notRead: skipped }
-      const text = (await fileText(await bytes(id, current), current, IDENTITY.command)).slice(0, maxChars)
+      const text = await fileText(await bytes(id, current), current, IDENTITY.command)
+      if (maxChars !== undefined && text.length > maxChars)
+        throw new CliError(
+          "validation_error",
+          `the text is longer than ${maxChars} characters, the most a sync saves; only its name was saved`,
+          { text_limit: maxChars },
+        )
       return { metadata: current, markdown: text, text, tabs: [] }
     },
     bytes,

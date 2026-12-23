@@ -41,6 +41,8 @@ const Operation = v.object({ status: v.string() })
 
 /** How long an upload the Disk answered 202 is waited for, polling its operation from 250 ms up to 5 s apart. */
 const UPLOAD_WAIT_MS = 120_000
+/** Polls that may fail in a row before the write's outcome counts as unknown. */
+const FAILED_POLLS = 4
 
 /**
  * A mirror holds at most this many files, excluded ones not counted; past it the listing is incomplete and proves no
@@ -90,8 +92,11 @@ export const diskTarget = (
   api: Transport,
   links: FetchLike,
   signal?: AbortSignal,
-  /** Told the old and the new `resource_id` after a replace gave the file a new one. */
-  replaced?: (from: string, to: string) => Promise<void>,
+  /**
+   * Called before a replace that gives the file a new `resource_id`, so what it needs from the Disk is read while
+   * nothing has changed yet. The function it answers is told the old and the new id afterwards.
+   */
+  beforeReplace?: () => Promise<(from: string, to: string) => Promise<unknown>>,
 ): FileTarget => {
   const writes = diskWrites(api, links, signal)
   // The resource_id each path had when this run listed it: a trash the mirror passes no saved id for checks this one.
@@ -234,9 +239,19 @@ export const diskTarget = (
   /** Waits for a write the Disk took with 202 to land, so the step after it sees what it did. */
   const landed = async (path: string, operation: string) => {
     const until = Date.now() + UPLOAD_WAIT_MS
+    let failed = 0
     for (let pause = 250; ; pause = Math.min(pause * 2, 5_000)) {
-      const { status } = await api.send({ method: "GET", path: `disk/operations/${operation}` }, Operation)
+      // A failed poll says nothing about the write, so it is never taken as a refusal of it.
+      const status = await api.send({ method: "GET", path: `disk/operations/${operation}` }, Operation).then(
+        (answer) => answer.status,
+        () => undefined,
+      )
       if (status === "success") return
+      failed = status === undefined ? failed + 1 : 0
+      if (failed >= FAILED_POLLS || (failed && signal?.aborted))
+        throw new CliError("outcome_unknown", `${SERVICE} did not say whether the write of ${path} finished`, {
+          retryable: false,
+        })
       if (status === "failed") throw new CliError("provider_error", `${SERVICE} could not finish the write of ${path}`)
       if (Date.now() + pause > until)
         throw new CliError("outcome_unknown", `${SERVICE} is still storing ${path}; the next sync checks it`, {
@@ -251,7 +266,11 @@ export const diskTarget = (
   }
 
   const readBack = async (path: string) => {
-    const now = await read(path)
+    const now = await read(path).catch(() => {
+      throw new CliError("outcome_unknown", `${SERVICE} took ${path}, but it could not be read back`, {
+        retryable: false,
+      })
+    })
     if (!now) throw new CliError("outcome_unknown", `${SERVICE} does not list the file it took`)
     return remoteFile(now, prefixOf(posix.dirname(now.path)))
   }
@@ -274,9 +293,15 @@ export const diskTarget = (
 
   /**
    * Replaces the file at `path` only while it has `md5`, which the Disk checks at the moment of the delete, and `id`,
-   * read again after the upload, which can take long.
+   * read again after the upload, which can take long. `rekey` hears the new id once the old file is gone.
    */
-  const swap = async (path: string, from: string, md5: string, id: string) => {
+  const swap = async (
+    path: string,
+    from: string,
+    md5: string,
+    id: string,
+    rekey?: (from: string, to: string) => Promise<unknown>,
+  ) => {
     // Hidden, so a mirror never syncs one a failed swap leaves; random, so it is no file of the owner's.
     const temporary = `${posix.dirname(path)}/.${posix.basename(path)}.ydisk-${randomBytes(4).toString("hex")}`
     const sent = await put(temporary, from, false)
@@ -285,7 +310,9 @@ export const diskTarget = (
       try {
         if ((await read(temporary))?.resource_id === sent.id)
           await settled(temporary, await writes.trash(temporary, sent.md5))
-      } catch {}
+      } catch {
+        // It stays hidden beside the file, and the error on its way says what happened.
+      }
     }
     try {
       const before = await read(path)
@@ -298,8 +325,22 @@ export const diskTarget = (
         await dropTemporary()
         throw changed(path)
       }
-      if (isCliError(error) && error.code !== "outcome_unknown") await dropTemporary()
-      throw error
+      if (!isCliError(error)) throw error
+      if (error.code !== "outcome_unknown") {
+        await dropTemporary()
+        throw error
+      }
+      // The Disk may have trashed the old file: with nothing at the path the new content must still go there.
+      const gone = await read(path).then(
+        (there) => there === undefined,
+        () => false,
+      )
+      if (!gone)
+        throw new CliError(
+          "outcome_unknown",
+          `${SERVICE} did not confirm that the old ${path} went to the trash; the new content is kept at ${temporary}`,
+          { retryable: false },
+        )
     }
     try {
       await settled(path, await writes.transfer("move", temporary, path, false))
@@ -309,11 +350,21 @@ export const diskTarget = (
         throw new CliError("conflict", `a new file appeared at ${path} while it was replaced; ${kept}`, {
           reason: "upload.replace-interrupted",
         })
-      throw new CliError("outcome_unknown", `${SERVICE} did not confirm the move into ${path}; ${kept}`, {
-        retryable: false,
+      // A move keeps the resource_id: it shows the new content at the path, and the owner's tags belong to it either way.
+      const there = await read(path).catch(() => {
+        // Not knowing is an outcome of its own, told just below.
+        return undefined
       })
+      await rekey?.(id, sent.id)
+      if (there?.resource_id !== sent.id)
+        throw new CliError("outcome_unknown", `${SERVICE} did not confirm the move into ${path}; ${kept}`, {
+          retryable: false,
+        })
+      return remoteFile(there, prefixOf(posix.dirname(there.path)))
     }
-    return readBack(path)
+    await rekey?.(id, sent.id)
+    // The move landed: a failed read changes nothing, and the file is the one read at its temporary name.
+    return readBack(path).catch(() => ({ ...sent, path: posix.basename(path) }))
   }
 
   const ensureFolder = async (path: string): Promise<void> => {
@@ -370,9 +421,7 @@ export const diskTarget = (
       if (expect.id !== undefined && expect.id !== now.resource_id)
         throw notListed(path, expect.id, now.resource_id, "replaced")
       if (now.public_key !== undefined || now.md5 === undefined) return put(path, from, true)
-      const done = await swap(path, from, now.md5, now.resource_id)
-      await replaced?.(now.resource_id, done.id)
-      return done
+      return swap(path, from, now.md5, now.resource_id, await beforeReplace?.())
     },
 
     trash: async (path, expect) => {
