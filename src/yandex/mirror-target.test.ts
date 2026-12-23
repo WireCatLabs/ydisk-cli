@@ -314,3 +314,84 @@ it("a file put back at the path while the new content uploads is kept, and the t
   expect(hidden(disk)).toEqual([])
   expect(disk.trash.has("disk:/a.txt")).toBe(false)
 })
+
+const unavailable = () =>
+  new Response(JSON.stringify({ error: "x" }), { status: 503, headers: { "content-type": "application/json" } })
+const dropped = (): Response => {
+  throw new TypeError("fetch failed")
+}
+
+/** Replaces /a.txt while the request number `at`, and every repeat of it, fails; `after` lets the Disk do it first. */
+const replaceWithFault = async (at: number, fault: () => Response, after: boolean, acceptDeletes?: number) => {
+  const disk = fakeDisk()
+  const id = disk.put("disk:/a.txt", "one")
+  const listed = { sha256: disk.nodes.get("disk:/a.txt")?.sha256 as string }
+  if (acceptDeletes !== undefined) disk.acceptDeletes = acceptDeletes
+  const seen: string[] = []
+  const fetch = async (input: string | URL | Request, init?: RequestInit) => {
+    const { pathname, searchParams } = new URL(String(input))
+    const landed = [...disk.nodes.values()].some((node) => node.path === "disk:/a.txt" && node.text === "two")
+    const request = `${init?.method ?? "GET"} ${pathname} ${searchParams.get("path")?.includes("ydisk-")} ${disk.trash.size} ${landed}`
+    if (!seen.includes(request)) seen.push(request)
+    if (seen[at] !== request) return disk.fetch(input, init)
+    if (after) await disk.fetch(input, init)
+    return fault()
+  }
+  const rekeyed: string[][] = []
+  const target = diskTarget(
+    transport({ token: FAKE_TOKEN, fetch, sleep: async () => {} }),
+    linkFetch({ hosts: LINK_HOSTS, fetch }),
+    undefined,
+    async () => async (from, to) => rekeyed.push([from, to]),
+  )
+  const from = join(mkdtempSync(join(tmpdir(), "ydisk-target-")), "file.txt")
+  writeFileSync(from, "two")
+  const answer = await target.upload("disk:/a.txt", from, listed).then(
+    (file) => ({ file, error: undefined }),
+    (error: Error & { code?: string }) => ({ file: undefined, error }),
+  )
+  return { disk, id, rekeyed, ...answer, failed: seen[at] }
+}
+
+it.each([
+  ["503", unavailable, false],
+  ["503 after the Disk did it", unavailable, true],
+  ["no answer", dropped, false],
+  ["no answer after the Disk did it", dropped, true],
+] as const)(
+  "a replace whose request fails for good (%s) leaves a file at the path or says where the content is",
+  async (_, fault, after) => {
+    for (const acceptDeletes of [undefined, 0]) {
+      for (let at = 0; ; at++) {
+        const run = await replaceWithFault(at, fault, after, acceptDeletes)
+        const text = run.disk.nodes.get("disk:/a.txt")?.text
+        const step = `${run.failed} ${run.error?.message}`
+        if (run.file) expect(text, step).toBe("two")
+        else if (text === undefined) {
+          const [temporary] = hidden(run.disk)
+          expect(run.error.code, step).toBe("outcome_unknown")
+          expect(run.error.message, step).toContain(temporary)
+        }
+        const now = run.disk.nodes.get("disk:/a.txt")?.resource_id
+        if (text === "two") expect(run.rekeyed, step).toEqual([[run.id, now]])
+        if (run.failed === undefined) break
+      }
+    }
+  },
+  60_000,
+)
+
+it("one failed poll of the trash step does not empty the path", async () => {
+  const { disk, local } = over()
+  disk.put("disk:/a.txt", "one")
+  disk.acceptDeletes = 0
+  let polls = 0
+  const fetch = async (input: string | URL | Request, init?: RequestInit) =>
+    String(input).includes("/operations/") && polls++ < 4 ? unavailable() : disk.fetch(input, init)
+  const target = diskTarget(
+    transport({ token: FAKE_TOKEN, fetch, sleep: async () => {} }),
+    linkFetch({ hosts: LINK_HOSTS, fetch }),
+  )
+  await target.upload("disk:/a.txt", local("two"), { sha256: disk.nodes.get("disk:/a.txt")?.sha256 as string })
+  expect(disk.nodes.get("disk:/a.txt")?.text).toBe("two")
+})

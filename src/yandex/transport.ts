@@ -106,6 +106,12 @@ export const transport = (options: TransportOptions) => {
       : new CliError("network_error", `${SERVICE} could not be reached`, { retryable: true })
   }
 
+  /** The service took the write, and only its answer was lost. */
+  const unread = () =>
+    new CliError("outcome_unknown", `${SERVICE} took a write, but its answer could not be read; check it first`, {
+      retryable: false,
+    })
+
   const send = async <T>(request: Request, answer: v.GenericSchema<unknown, T>): Promise<T> => {
     const writes = request.method !== "GET"
     const url = urlOf(request)
@@ -159,8 +165,9 @@ export const transport = (options: TransportOptions) => {
         body =
           response.status === 204 ? undefined : await readJsonResponse(response, { maxBytes: LARGEST_ANSWER, signal })
       } catch (error) {
-        const failure =
-          isCliError(error) && error.code !== "invalid_response"
+        const failure = writes
+          ? unread()
+          : isCliError(error) && error.code !== "invalid_response"
             ? error
             : new CliError("invalid_response", `${SERVICE} answered with something other than bounded JSON`)
         end({ status: response.status, errorCode: failure.code })
@@ -168,8 +175,11 @@ export const transport = (options: TransportOptions) => {
       }
       const parsed = v.safeParse(answer, body)
       if (!parsed.success) {
-        end({ status: response.status, errorCode: "invalid_response" })
-        throw new CliError("invalid_response", `${SERVICE}'s answer does not have the documented shape`)
+        const failure = writes
+          ? unread()
+          : new CliError("invalid_response", `${SERVICE}'s answer does not have the documented shape`)
+        end({ status: response.status, errorCode: failure.code })
+        throw failure
       }
       end({ status: response.status })
       return parsed.output
