@@ -164,3 +164,18 @@ it("a request may take longer than the transport's limit, and its own stop cance
   await expect(slow).rejects.toMatchObject({ code: "cancelled" })
   await expect(api.send({ method: "GET", path: "disk/resources" }, anything)).rejects.toMatchObject({ code: "timeout" })
 })
+
+it.each([
+  ["breaks off", () => new ReadableStream({ start: (stream) => stream.error(new TypeError("terminated")) })],
+  ["is no JSON", () => "<html>"],
+  ["has another shape", () => "[]"],
+])("a write the service took is outcome_unknown when its answer %s", async (_, body) => {
+  const api = transport({
+    token: FAKE_TOKEN,
+    sleep: async () => {},
+    fetch: async () => new Response(body(), { status: 201, headers: { "content-type": "application/json" } }),
+  })
+  const send = (method: "GET" | "POST") => api.send({ method, path: "disk/resources" }, v.object({ href: v.string() }))
+  await expect(send("POST")).rejects.toMatchObject({ code: "outcome_unknown", details: { retryable: false } })
+  await expect(send("GET")).rejects.not.toMatchObject({ code: "outcome_unknown" })
+})

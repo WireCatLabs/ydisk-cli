@@ -51,6 +51,8 @@ export interface FakeDisk {
   beforeFilesPage?: (offset: number) => void
   /** The flat listing returns at most this many files a page, whatever `limit` asks: Yandex documents no maximum. */
   filesPageCap?: number
+  /** Answers a delete 202 and does it after this many polls of its operation, as the Disk may. */
+  acceptDeletes?: number
   /** Uploads answer 202 and land only once their operation is polled this many times more. */
   acceptUploads?: number
   revision(): number
@@ -233,8 +235,16 @@ export const fakeDisk = (): FakeDisk => {
         if (url.searchParams.get("permanently") !== "false") return refuse("a test deletes only into the trash")
         const md5 = url.searchParams.get("md5")
         if (md5 !== null && md5 !== node.md5) return json(409, { error: "MD5DoesntMatchError" })
-        trash.set(path, node)
-        remove(path)
+        const land = () => {
+          trash.set(path, node)
+          remove(path)
+        }
+        if (disk.acceptDeletes !== undefined) {
+          const id = `delete-${++links}`
+          operations.set(id, { polls: disk.acceptDeletes, land })
+          return json(202, { href: `https://${API}/v1/disk/operations/${id}`, method: "GET" })
+        }
+        land()
         return new Response(null, { status: 204 })
       }
       if (url.pathname === "/v1/disk/resources/download") {
